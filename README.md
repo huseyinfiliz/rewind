@@ -113,6 +113,27 @@ The rewind automatically integrates with these extensions when they are enabled:
 
 No configuration is needed — install the extension and the metrics will be collected automatically during the generation process.
 
+## 🧩 Extensibility
+
+Third-party extensions can register custom user and community metrics via `HuseyinFiliz\Rewind\Extend\Rewind` so they are collected in snapshots, exposed to custom Blade templates (`$metrics['...']`), and listed in the admin template variable cheatsheet:
+
+```php
+use Flarum\Extend;
+use HuseyinFiliz\Rewind\Extend\Rewind;
+
+return [
+    (new Extend\Conditional())
+        ->whenExtensionEnabled('huseyinfiliz-rewind', fn () => [
+            (new Rewind())
+                ->userMetric(MyUserMetric::class)
+                ->communityMetric(MyCommunityMetric::class)
+                ->templateVariable("\$metrics['my_user_metric']['count']", 'My custom metric count'),
+        ]),
+];
+```
+
+Metrics registered without `templateVariable()` automatically appear under **Extension Metrics** in the admin Blade variable cheatsheet as `$metrics['<key>']`. Unknown keys are safely skipped by the built-in interactive slideshow and used when rendering custom Blade templates.
+
 ## 🌍 Translations
 This extension comes with English translations. Community translations are welcome!
 

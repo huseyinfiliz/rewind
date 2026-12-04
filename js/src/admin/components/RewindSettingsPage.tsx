@@ -28,6 +28,13 @@ type SlideSection = {
   slides: string[];
 };
 
+type CustomVariableGroup = {
+  key: string;
+  title: string;
+  icon: string;
+  variables: Array<{ variable: string; description: string }>;
+};
+
 const USER_SLIDE_SECTIONS: SlideSection[] = [
   {
     key: 'core',
@@ -83,6 +90,7 @@ export default class RewindSettingsPage extends ExtensionPage {
   private historicalYears: number[] = [];
 
   private customTemplates: CustomTemplate[] = [];
+  private customVariables: CustomVariableGroup[] = [];
   private loadingTemplates: boolean = false;
   private templatesLoaded: boolean = false;
   activeYear(): number {
@@ -122,12 +130,13 @@ export default class RewindSettingsPage extends ExtensionPage {
     this.loadingTemplates = true;
     m.redraw();
     try {
-      const response = await app.request<{ templates: CustomTemplate[]; activeYear: number }>({
+      const response = await app.request<{ templates: CustomTemplate[]; customVariables?: CustomVariableGroup[]; activeYear: number }>({
         method: 'GET',
         url: app.forum.attribute('apiUrl') + '/rewind-templates',
       });
       if (response && response.templates) {
         this.customTemplates = response.templates;
+        this.customVariables = response.customVariables || [];
         this.templatesLoaded = true;
       }
     } catch (e) {
@@ -954,6 +963,10 @@ export default class RewindSettingsPage extends ExtensionPage {
   }
 
   renderVariablesCheatsheet(): Mithril.Children {
+    const extraFor = (groupKey: string) => this.customVariables.find((g) => g.key === groupKey)?.variables || [];
+    const builtInKeys = new Set(['context', 'user_activity', 'social_content', 'community']);
+    const customGroups = this.customVariables.filter((g) => !builtInKeys.has(g.key) && g.variables.length > 0);
+
     return (
       <div className="RewindSettings-varsGrid">
         {/* User Info & Actor */}
@@ -970,6 +983,7 @@ export default class RewindSettingsPage extends ExtensionPage {
             {this.renderVarRow('$forumTitle', 'Forum title string')}
             {this.renderVarRow('$isOwner', 'True if viewer is owner')}
             {this.renderVarRow('$canModerate', 'True if viewer is admin/moderator')}
+            {extraFor('context').map((v) => this.renderVarRow(v.variable, v.description))}
           </div>
         </div>
 
@@ -987,6 +1001,7 @@ export default class RewindSettingsPage extends ExtensionPage {
             {this.renderVarRow("$metrics['most_active_month']['peak_count']", 'Posts in peak month')}
             {this.renderVarRow("$metrics['night_owl']['peak_hour']", 'Most active hour (0-23)')}
             {this.renderVarRow("$metrics['night_owl']['is_night_owl']", 'True if active at night')}
+            {extraFor('user_activity').map((v) => this.renderVarRow(v.variable, v.description))}
           </div>
         </div>
 
@@ -1007,6 +1022,7 @@ export default class RewindSettingsPage extends ExtensionPage {
             {this.renderVarRow("$metrics['likes_given']['count']", 'Total likes given')}
             {this.renderVarRow("$metrics['best_answers']['count']", 'Best answers solved')}
             {this.renderVarRow("$metrics['badges_earned']['count']", 'Badges earned')}
+            {extraFor('social_content').map((v) => this.renderVarRow(v.variable, v.description))}
           </div>
         </div>
 
@@ -1033,8 +1049,18 @@ export default class RewindSettingsPage extends ExtensionPage {
             {this.renderVarRow("$metrics['most_loved']['users']", 'Most loved members list (like_count)')}
             {this.renderVarRow("$metrics['best_answers_leaderboard']['users']", 'Best answers list (answer_count)')}
             {this.renderVarRow("$metrics['badge_leaderboard']['users']", 'Badge leaderboard list (badge_count)')}
+            {extraFor('community').map((v) => this.renderVarRow(v.variable, v.description))}
           </div>
         </div>
+
+        {customGroups.map((group) => (
+          <div className="RewindSettings-varCard" key={group.key}>
+            <div className="RewindSettings-varCardTitle">
+              <i className={group.icon} /> {group.title}
+            </div>
+            <div className="RewindSettings-varList">{group.variables.map((v) => this.renderVarRow(v.variable, v.description))}</div>
+          </div>
+        ))}
       </div>
     );
   }

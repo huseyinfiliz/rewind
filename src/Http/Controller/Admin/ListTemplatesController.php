@@ -14,6 +14,7 @@ namespace HuseyinFiliz\Rewind\Http\Controller\Admin;
 use Flarum\Http\RequestUtil;
 use HuseyinFiliz\Rewind\RewindYear;
 use HuseyinFiliz\Rewind\Template\RewindTemplateManager;
+use HuseyinFiliz\Rewind\Template\TemplateVariableRegistry;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -24,6 +25,7 @@ class ListTemplatesController implements RequestHandlerInterface
     public function __construct(
         protected RewindTemplateManager $templateManager,
         protected RewindYear $years,
+        protected ?TemplateVariableRegistry $variables = null,
     ) {
     }
 
@@ -41,6 +43,7 @@ class ListTemplatesController implements RequestHandlerInterface
             'templates' => $templates,
             'activeYear' => $activeYear,
             'availableTypes' => RewindTemplateManager::ALLOWED_TYPES,
+            'customVariables' => $this->variables ? $this->variables->getGroups() : [],
         ]);
     }
 }

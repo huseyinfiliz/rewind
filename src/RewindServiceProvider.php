@@ -8,6 +8,7 @@ use HuseyinFiliz\Rewind\Community\Metric as CommunityMetrics;
 use HuseyinFiliz\Rewind\Metric\Core;
 use HuseyinFiliz\Rewind\Metric\MetricRegistry;
 use HuseyinFiliz\Rewind\Template\RewindTemplateManager;
+use HuseyinFiliz\Rewind\Template\TemplateVariableRegistry;
 use HuseyinFiliz\Rewind\View\RewindViewResolver;
 
 class RewindServiceProvider extends AbstractServiceProvider
@@ -17,6 +18,7 @@ class RewindServiceProvider extends AbstractServiceProvider
         $this->container->singleton(ContentVisibility::class);
         $this->container->singleton(RewindViewResolver::class);
         $this->container->singleton(RewindTemplateManager::class);
+        $this->container->singleton(TemplateVariableRegistry::class);
 
         $this->container->singleton(MetricRegistry::class);
 
