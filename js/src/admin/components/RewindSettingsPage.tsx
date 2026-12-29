@@ -204,7 +204,7 @@ export default class RewindSettingsPage extends ExtensionPage {
     }
   }
 
-  deleteTemplate(template: CustomTemplate) {
+  async deleteTemplate(template: CustomTemplate) {
     const rawMessage = app.translator.trans('huseyinfiliz-rewind.admin.templates.delete_confirm', {
       filename: template.filename,
     });
@@ -213,7 +213,7 @@ export default class RewindSettingsPage extends ExtensionPage {
       confirmMessage = `Are you sure you want to delete ${template.filename}? Rewind will automatically fall back to the built-in default template.`;
     }
 
-    if (!confirm(confirmMessage)) {
+    if (!(await app.confirm({ message: confirmMessage }))) {
       return;
     }
 
@@ -237,9 +237,9 @@ export default class RewindSettingsPage extends ExtensionPage {
       });
   }
 
-  exitEditor() {
+  async exitEditor() {
     const isDirty = this.editorContent !== this.originalContent;
-    if (isDirty && !confirm('You have unsaved changes. Are you sure you want to exit?')) {
+    if (isDirty && !(await app.confirm({ message: 'You have unsaved changes. Are you sure you want to exit?' }))) {
       return;
     }
     this.editingTemplate = null;
