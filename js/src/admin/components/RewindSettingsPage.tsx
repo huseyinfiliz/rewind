@@ -1054,7 +1054,11 @@ export default class RewindSettingsPage extends ExtensionPage {
           />
         </div>
 
-        <div className={'RewindSettings-accordion RewindSettings-editorVariables' + (this.showVariablesInEditor ? ' RewindSettings-accordion--open' : '')}>
+        <div
+          className={
+            'RewindSettings-accordion RewindSettings-editorVariables' + (this.showVariablesInEditor ? ' RewindSettings-accordion--open' : '')
+          }
+        >
           <button
             className="RewindSettings-accordionHeader"
             type="button"
@@ -1215,7 +1219,10 @@ export default class RewindSettingsPage extends ExtensionPage {
       <div className="RewindSettings-varRow" key={variable} onclick={() => this.copyToClipboard(`{{ ${variable} }}`)}>
         <code className="RewindSettings-varCode">{variable}</code>
         <span className="RewindSettings-varDesc">{desc}</span>
-        <i className="fas fa-copy RewindSettings-varCopy" title={extractText(app.translator.trans('huseyinfiliz-rewind.admin.templates.copy_blade_tag'))} />
+        <i
+          className="fas fa-copy RewindSettings-varCopy"
+          title={extractText(app.translator.trans('huseyinfiliz-rewind.admin.templates.copy_blade_tag'))}
+        />
       </div>
     );
   }

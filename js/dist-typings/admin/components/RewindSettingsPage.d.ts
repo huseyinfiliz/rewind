@@ -10,11 +10,17 @@ type SlideSection = {
     label: string;
     slides: string[];
 };
+type CustomTemplateVariable = {
+    variable: string;
+    description: string | null;
+    scope?: 'user' | 'community';
+};
 export default class RewindSettingsPage extends ExtensionPage {
     private slidesSubTab;
     private expandedSections;
     private historicalYears;
     private customTemplates;
+    private customVariables;
     private loadingTemplates;
     private templatesLoaded;
     activeYear(): number;
@@ -55,6 +61,7 @@ export default class RewindSettingsPage extends ExtensionPage {
     templatesTab(): Mithril.Children;
     templateListView(): Mithril.Children;
     templateEditorView(): Mithril.Children;
+    resolveVariableDescription(item: CustomTemplateVariable): string;
     renderVariablesCheatsheet(): Mithril.Children;
     renderVarRow(variable: string, desc: string): Mithril.Children;
     copyToClipboard(text: string): void;
