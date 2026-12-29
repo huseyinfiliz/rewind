@@ -18,7 +18,9 @@ use HuseyinFiliz\Rewind\Template\Exception\InvalidTemplateException;
 use HuseyinFiliz\Rewind\Template\Exception\TemplateAlreadyExistsException;
 use HuseyinFiliz\Rewind\Template\Exception\TemplateNotFoundException;
 use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Contracts\Filesystem\FileNotFoundException;
 use Illuminate\Contracts\View\Factory as ViewFactory;
+use Illuminate\Filesystem\Filesystem;
 
 class RewindTemplateManager
 {
@@ -26,14 +28,17 @@ class RewindTemplateManager
 
     protected string $storageViewsPath;
     protected string $builtinViewsPath;
+    protected Filesystem $files;
 
     public function __construct(
         protected Paths $paths,
         protected ?ViewFactory $viewFactory = null,
         protected ?Dispatcher $events = null,
+        ?Filesystem $files = null,
     ) {
         $this->storageViewsPath = rtrim($this->paths->storage, '/\\').'/rewind/views';
         $this->builtinViewsPath = dirname(__DIR__, 2).'/resources/views';
+        $this->files = $files ?? new Filesystem();
     }
 
     public function getStorageViewsPath(): string
@@ -132,23 +137,25 @@ class RewindTemplateManager
     {
         $this->ensureStorageDirExists();
 
-        if (! is_dir($this->storageViewsPath)) {
+        if (! $this->files->isDirectory($this->storageViewsPath)) {
             return [];
         }
 
-        $files = scandir($this->storageViewsPath);
-        if ($files === false) {
+        try {
+            $files = $this->files->files($this->storageViewsPath);
+        } catch (\Throwable) {
             return [];
         }
 
         $templates = [];
 
         foreach ($files as $file) {
-            if (! str_ends_with($file, '.blade.php')) {
+            $filename = $file->getFilename();
+            if (! str_ends_with($filename, '.blade.php')) {
                 continue;
             }
 
-            $id = substr($file, 0, -strlen('.blade.php'));
+            $id = substr($filename, 0, -strlen('.blade.php'));
             $parsed = $this->parseId($id);
 
             if (! $parsed) {
@@ -156,12 +163,12 @@ class RewindTemplateManager
             }
 
             $filePath = $parsed['customPath'];
-            if (! is_file($filePath)) {
+            if (! $this->files->isFile($filePath)) {
                 continue;
             }
 
-            $size = filesize($filePath) ?: 0;
-            $mtime = filemtime($filePath) ?: time();
+            $size = $this->files->size($filePath) ?: 0;
+            $mtime = $this->files->lastModified($filePath) ?: time();
 
             $templates[] = [
                 'id' => $parsed['id'],
@@ -209,12 +216,12 @@ class RewindTemplateManager
 
         $filePath = $parsed['customPath'];
 
-        if (! is_file($filePath)) {
+        if (! $this->files->isFile($filePath)) {
             throw new TemplateNotFoundException("Custom template '{$id}' does not exist in storage.");
         }
 
-        $size = filesize($filePath) ?: 0;
-        $mtime = filemtime($filePath) ?: time();
+        $size = $this->files->size($filePath) ?: 0;
+        $mtime = $this->files->lastModified($filePath) ?: time();
 
         $data = [
             'id' => $parsed['id'],
@@ -228,7 +235,11 @@ class RewindTemplateManager
         ];
 
         if ($includeContent) {
-            $data['content'] = (string) file_get_contents($filePath);
+            try {
+                $data['content'] = $this->files->get($filePath);
+            } catch (FileNotFoundException) {
+                throw new TemplateNotFoundException("Custom template '{$id}' does not exist in storage.");
+            }
         }
 
         return $data;
@@ -254,21 +265,22 @@ class RewindTemplateManager
         $this->ensureStorageDirExists();
 
         $destPath = $parsed['customPath'];
-        if (file_exists($destPath)) {
+        if ($this->files->exists($destPath)) {
             throw new TemplateAlreadyExistsException("Template '{$id}' already exists at storage/rewind/views/{$parsed['filename']}.");
         }
 
         $builtinPath = $parsed['builtinPath'];
-        if (! file_exists($builtinPath)) {
+        if (! $this->files->exists($builtinPath)) {
             throw new \RuntimeException("Built-in template '{$builtinPath}' not found.");
         }
 
-        $content = file_get_contents($builtinPath);
-        if ($content === false) {
+        try {
+            $content = $this->files->get($builtinPath);
+        } catch (FileNotFoundException) {
             throw new \RuntimeException("Failed to read built-in template '{$builtinPath}'.");
         }
 
-        if (file_put_contents($destPath, $content, LOCK_EX) === false) {
+        if ($this->files->put($destPath, $content, true) === false) {
             throw new \RuntimeException("Failed to write template file to '{$destPath}'.");
         }
 
@@ -302,12 +314,17 @@ class RewindTemplateManager
         }
 
         $destPath = $parsed['customPath'];
-        if (! file_exists($destPath)) {
+        if (! $this->files->exists($destPath)) {
             throw new TemplateNotFoundException("Custom template '{$id}' does not exist. Create it first before editing.");
         }
 
-        $changed = file_get_contents($destPath) !== $content;
-        if (file_put_contents($destPath, $content, LOCK_EX) === false) {
+        try {
+            $changed = $this->files->get($destPath) !== $content;
+        } catch (FileNotFoundException) {
+            throw new TemplateNotFoundException("Custom template '{$id}' does not exist. Create it first before editing.");
+        }
+
+        if ($this->files->put($destPath, $content, true) === false) {
             throw new \RuntimeException("Failed to save template file '{$destPath}'.");
         }
 
@@ -335,11 +352,11 @@ class RewindTemplateManager
         }
 
         $destPath = $parsed['customPath'];
-        if (! file_exists($destPath)) {
+        if (! $this->files->exists($destPath)) {
             throw new TemplateNotFoundException("Custom template '{$id}' does not exist.");
         }
 
-        if (! @unlink($destPath)) {
+        if (! $this->files->delete($destPath)) {
             throw new \RuntimeException("Failed to delete template file '{$destPath}'.");
         }
 
@@ -349,8 +366,8 @@ class RewindTemplateManager
 
     public function ensureStorageDirExists(): void
     {
-        if (! is_dir($this->storageViewsPath)) {
-            @mkdir($this->storageViewsPath, 0755, true);
+        if (! $this->files->isDirectory($this->storageViewsPath)) {
+            $this->files->makeDirectory($this->storageViewsPath, 0755, true, true);
         }
     }
 

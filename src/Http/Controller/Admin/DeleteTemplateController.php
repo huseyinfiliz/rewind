@@ -18,20 +18,19 @@ use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Psr\Log\LoggerInterface;
 
 class DeleteTemplateController implements RequestHandlerInterface
 {
     public function __construct(
         protected RewindTemplateManager $templateManager,
+        protected LoggerInterface $logger,
     ) {
     }
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        $actor = RequestUtil::getActor($request);
-        if (! $actor->isAdmin()) {
-            return new JsonResponse(['error' => 'Permission denied.'], 403);
-        }
+        RequestUtil::getActor($request)->assertAdmin();
 
         $routeParams = (array) $request->getAttribute('routeParameters', []);
         $id = (string) ($routeParams['id'] ?? '');
@@ -47,8 +46,10 @@ class DeleteTemplateController implements RequestHandlerInterface
                 'error' => $e->getMessage(),
             ], 404);
         } catch (\Throwable $e) {
+            $this->logger->error('Failed to delete Rewind template.', ['exception' => $e]);
+
             return new JsonResponse([
-                'error' => 'Failed to delete template: '.$e->getMessage(),
+                'error' => 'Failed to delete template.',
             ], 500);
         }
     }

@@ -14,9 +14,11 @@ namespace HuseyinFiliz\Rewind\Tests\integration\api;
 use Flarum\Foundation\Paths;
 use Flarum\Testing\integration\RetrievesAuthorizedUsers;
 use Flarum\Testing\integration\TestCase;
+use HuseyinFiliz\Rewind\Template\RewindTemplateManager;
 use HuseyinFiliz\Rewind\View\RewindViewResolver;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\Log\LoggerInterface;
 
 class TemplateManagementTest extends TestCase
 {
@@ -79,6 +81,9 @@ class TemplateManagementTest extends TestCase
             $this->request('GET', '/api/rewind-templates')
         );
         $this->assertEquals(403, $response->getStatusCode());
+        $body = json_decode((string) $response->getBody(), true);
+        $this->assertSame('403', $body['errors'][0]['status'] ?? null);
+        $this->assertSame('permission_denied', $body['errors'][0]['code'] ?? null);
 
         $response = $this->send(
             $this->request('POST', '/api/rewind-templates', ['json' => ['type' => 'user']])
@@ -414,5 +419,50 @@ class TemplateManagementTest extends TestCase
         );
         $this->assertEquals(200, $response->getStatusCode());
         $this->assertSame($valid, file_get_contents($path));
+    }
+
+    #[Test]
+    public function unexpected_template_errors_are_logged_and_masked(): void
+    {
+        $container = $this->app()->getContainer();
+        $secretMessage = '/secret/internal/path/boom';
+
+        $manager = $this->createStub(RewindTemplateManager::class);
+        $manager->method('createTemplate')->willThrowException(new \RuntimeException($secretMessage));
+        $manager->method('getTemplate')->willThrowException(new \RuntimeException($secretMessage));
+        $manager->method('updateTemplate')->willThrowException(new \RuntimeException($secretMessage));
+        $manager->method('deleteTemplate')->willThrowException(new \RuntimeException($secretMessage));
+        $container->instance(RewindTemplateManager::class, $manager);
+
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->exactly(4))
+            ->method('error')
+            ->with(
+                $this->isString(),
+                $this->callback(fn (array $context): bool => ($context['exception'] ?? null) instanceof \RuntimeException)
+            );
+        $container->instance(LoggerInterface::class, $logger);
+
+        $requests = [
+            $this->request('POST', '/api/rewind-templates', ['authenticatedAs' => 1, 'json' => ['type' => 'user']]),
+            $this->request('GET', '/api/rewind-templates/user', ['authenticatedAs' => 1]),
+            $this->request('PUT', '/api/rewind-templates/user', ['authenticatedAs' => 1, 'json' => ['content' => '<p>test</p>']]),
+            $this->request('DELETE', '/api/rewind-templates/user', ['authenticatedAs' => 1]),
+        ];
+
+        $expectedErrors = [
+            'Failed to create template.',
+            'Failed to load template.',
+            'Failed to update template.',
+            'Failed to delete template.',
+        ];
+
+        foreach ($requests as $index => $request) {
+            $response = $this->send($request);
+            $this->assertSame(500, $response->getStatusCode());
+            $body = json_decode((string) $response->getBody(), true);
+            $this->assertSame($expectedErrors[$index], $body['error'] ?? null);
+            $this->assertStringNotContainsString($secretMessage, (string) $response->getBody());
+        }
     }
 }

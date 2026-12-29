@@ -13,17 +13,21 @@ namespace HuseyinFiliz\Rewind\View;
 
 use Flarum\Foundation\Paths;
 use Illuminate\Contracts\View\Factory as ViewFactory;
+use Illuminate\Filesystem\Filesystem;
 
 class RewindViewResolver
 {
     protected string $customStorageViewsPath;
     protected bool $namespaceRegistered = false;
+    protected Filesystem $files;
 
     public function __construct(
         protected Paths $paths,
         protected ViewFactory $viewFactory,
+        ?Filesystem $files = null,
     ) {
         $this->customStorageViewsPath = $this->paths->storage.'/rewind/views';
+        $this->files = $files ?? new Filesystem();
         $this->registerCustomNamespace();
     }
 
@@ -33,11 +37,11 @@ class RewindViewResolver
             return;
         }
 
-        if (! is_dir($this->customStorageViewsPath)) {
-            @mkdir($this->customStorageViewsPath, 0755, true);
+        if (! $this->files->isDirectory($this->customStorageViewsPath)) {
+            $this->files->makeDirectory($this->customStorageViewsPath, 0755, true, true);
         }
 
-        if (is_dir($this->customStorageViewsPath)) {
+        if ($this->files->isDirectory($this->customStorageViewsPath)) {
             $this->viewFactory->addNamespace('rewind-custom', $this->customStorageViewsPath);
             $this->namespaceRegistered = true;
         }

@@ -44,8 +44,10 @@
             "optional-dependencies": [
                 "flarum/likes",
                 "flarum/mentions",
+                "flarum/tags",
                 "fof/badges",
                 "fof/best-answer",
+                "fof/reactions",
                 "flarum/audit"
             ],
             "icon": {

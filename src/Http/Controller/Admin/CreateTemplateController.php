@@ -19,20 +19,19 @@ use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Psr\Log\LoggerInterface;
 
 class CreateTemplateController implements RequestHandlerInterface
 {
     public function __construct(
         protected RewindTemplateManager $templateManager,
+        protected LoggerInterface $logger,
     ) {
     }
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        $actor = RequestUtil::getActor($request);
-        if (! $actor->isAdmin()) {
-            return new JsonResponse(['error' => 'Permission denied.'], 403);
-        }
+        RequestUtil::getActor($request)->assertAdmin();
 
         $body = $request->getParsedBody();
         if (empty($body)) {
@@ -58,8 +57,10 @@ class CreateTemplateController implements RequestHandlerInterface
                 'error' => $e->getMessage(),
             ], 409);
         } catch (\Throwable $e) {
+            $this->logger->error('Failed to create Rewind template.', ['exception' => $e]);
+
             return new JsonResponse([
-                'error' => 'Failed to create template: '.$e->getMessage(),
+                'error' => 'Failed to create template.',
             ], 500);
         }
     }
