@@ -433,139 +433,110 @@
   gap: 8px;
 }
 
-/* Templates & Cheatsheet Tab */
-.RewindSettings-templates {
+/* Templates & Reference Tab */
+.RewindSettings-sectionToolbar {
   display: flex;
-  flex-direction: column;
-  gap: 24px;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
-.RewindSettings-infoCard {
-  background: rgba(99, 102, 241, 0.08);
-  border: 1px solid rgba(99, 102, 241, 0.25);
-  border-radius: @rw-admin-radius;
-  padding: 16px 20px;
+.RewindSettings-loading {
+  padding: 24px 0;
+  text-align: center;
+}
+
+.RewindSettings-emptyState {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px;
+  border: 1px dashed var(--control-bg);
+  border-radius: 6px;
+  background: var(--control-bg);
+  color: var(--muted-color);
+  min-width: 0;
+}
+
+.RewindSettings-emptyStateIcon {
+  color: var(--primary-color);
+  font-size: 16px;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.RewindSettings-emptyStateBody {
   min-width: 0;
 
-  @media (max-width: 768px) {
-    padding: 12px 14px;
-  }
-
-  .RewindSettings-infoCardHeader {
-    display: flex;
-    align-items: flex-start;
-    gap: 14px;
-
-    i {
-      font-size: 20px;
-      color: #6366f1;
-      margin-top: 2px;
-      flex-shrink: 0;
-    }
-
-    h4 {
-      font-size: 15px;
-      font-weight: 700;
-      margin: 0 0 4px 0;
-      color: var(--text-color);
-      word-break: break-word;
-    }
-
-    p {
-      font-size: 13px;
-      color: var(--muted-color);
-      margin: 0;
-      line-height: 1.5;
-      word-break: break-word;
-    }
-  }
-}
-
-.RewindSettings-section {
-  h3 {
-    font-size: 15px;
-    font-weight: 700;
-    margin: 0 0 6px 0;
-    display: flex;
-    align-items: center;
-    gap: 8px;
+  strong {
+    display: block;
     color: var(--text-color);
-
-    i {
-      color: var(--primary-color);
-      font-size: 14px;
-    }
+    font-size: 14px;
+    margin-bottom: 4px;
   }
 
   .helpText {
-    margin-bottom: 14px;
+    margin: 0;
   }
 }
 
-.RewindSettings-pathsList {
+.RewindSettings-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
 }
 
-.RewindSettings-pathItem {
+.RewindSettings-itemRow {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 16px;
-  background: var(--control-bg);
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  background: var(--body-bg);
+  border: 1px solid var(--control-bg);
   border-radius: 6px;
-  cursor: pointer;
-  transition: all @rw-admin-transition ease;
+  transition: border-color 150ms ease;
   min-width: 0;
 
-  @media (max-width: 768px) {
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 10px 12px;
-  }
-
   &:hover {
-    background: var(--body-bg);
     border-color: var(--primary-color);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
-
-    .RewindSettings-copyIcon {
-      opacity: 1;
-      color: var(--primary-color);
-    }
   }
+}
 
-  code {
-    flex: 1;
-    font-size: 13px;
-    color: var(--text-color);
-    font-family: monospace;
-    word-break: break-all;
-    overflow-wrap: anywhere;
-    min-width: 0;
-  }
+.RewindSettings-referenceAccordions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 
-  .RewindSettings-copyIcon {
-    opacity: 0.3;
-    font-size: 13px;
-    transition: opacity @rw-admin-transition ease;
-    flex-shrink: 0;
+  .RewindSettings-accordion {
+    margin-bottom: 0;
   }
 }
 
 .RewindSettings-pathBadge {
   font-size: 11px;
   font-weight: 700;
-  padding: 3px 8px;
+  padding: 2px 8px;
   border-radius: 4px;
-  background: var(--primary-color);
-  color: #fff;
+  background: var(--control-bg);
+  color: var(--primary-color);
   white-space: nowrap;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.RewindSettings-unsavedBadge {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(245, 158, 11, 0.15);
+  color: #b45309;
+  white-space: nowrap;
 }
 
 .RewindSettings-varsGrid {
@@ -619,7 +590,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 8px 14px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+  border-bottom: 1px solid var(--control-bg);
   cursor: pointer;
   transition: background @rw-admin-transition ease;
   min-width: 0;
@@ -647,7 +618,7 @@
 .RewindSettings-varCode {
   font-size: 12px;
   font-family: monospace;
-  color: #c026d3;
+  color: var(--primary-color);
   font-weight: 600;
   word-break: break-all;
   overflow-wrap: anywhere;
@@ -678,7 +649,7 @@
 }
 
 .RewindSettings-varCopy {
-  opacity: 0.2;
+  opacity: 0.25;
   font-size: 11px;
   transition: opacity @rw-admin-transition ease;
   flex-shrink: 0;
@@ -698,6 +669,10 @@
   margin-bottom: 14px;
   max-width: 100%;
   min-width: 0;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
 }
 
 .RewindSettings-snippetHeader {
@@ -729,8 +704,9 @@
 .RewindSettings-codeBlock {
   margin: 0;
   padding: 14px;
-  background: #0f172a;
-  color: #e2e8f0;
+  background: var(--code-bg, var(--control-bg));
+  color: var(--code-color, var(--text-color));
+  border-top: 1px solid var(--control-bg);
   font-size: 12px;
   font-family: monospace;
   overflow-x: auto;
@@ -740,38 +716,7 @@
   -webkit-overflow-scrolling: touch;
 }
 
-.RewindSettings-yearModesTable {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  background: var(--body-bg);
-  border: 1px solid var(--control-bg);
-  border-radius: @rw-admin-radius;
-  padding: 12px;
-  min-width: 0;
-  max-width: 100%;
-
-  @media (max-width: 768px) {
-    padding: 8px;
-  }
-}
-
 .RewindSettings-yearModeRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 10px 14px;
-  background: var(--control-bg);
-  border: 1px solid rgba(0, 0, 0, 0.05);
-  border-radius: 6px;
-  transition: all @rw-admin-transition ease;
-  min-width: 0;
-
-  &:hover {
-    border-color: rgba(0, 0, 0, 0.12);
-  }
-
   @media (max-width: 768px) {
     flex-direction: column;
     align-items: stretch;
@@ -801,39 +746,7 @@
   flex-wrap: wrap;
 }
 
-// Template Management & Editor
-.RewindSettings-templatesTable {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  background: var(--body-bg);
-  border: 1px solid var(--control-bg);
-  border-radius: @rw-admin-radius;
-  padding: 12px;
-  min-width: 0;
-  max-width: 100%;
-
-  @media (max-width: 768px) {
-    padding: 8px;
-  }
-}
-
 .RewindSettings-templateRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 10px 14px;
-  background: var(--control-bg);
-  border: 1px solid rgba(0, 0, 0, 0.05);
-  border-radius: 6px;
-  transition: all @rw-admin-transition ease;
-  min-width: 0;
-
-  &:hover {
-    border-color: rgba(0, 0, 0, 0.12);
-  }
-
   @media (max-width: 768px) {
     flex-direction: column;
     align-items: stretch;
@@ -882,6 +795,10 @@
   overflow-wrap: anywhere;
 }
 
+.RewindSettings-templateMeta {
+  margin: 0;
+}
+
 .RewindSettings-templateRowActions {
   display: flex;
   align-items: center;
@@ -900,6 +817,17 @@
 }
 
 // Template Editor View
+.RewindSettings-editorTip {
+  margin: 8px 0 12px;
+
+  i {
+    margin-inline-end: 5px;
+  }
+}
+
+.RewindSettings-editorVariables {
+  margin-top: 20px;
+}
 .RewindSettings-editorHeader {
   display: flex;
   align-items: center;

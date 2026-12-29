@@ -102,6 +102,8 @@ huseyinfiliz-rewind:
       templates_variables_title: Available Blade Variables & Cheatsheet
       templates_variables_help: "All computed metrics are passed directly to your Blade templates as variables. Click any snippet to copy."
       templates_examples_title: Example Usage Snippets
+      templates_reference_title: Blade Template Reference
+      templates_reference_help: Browse available Blade variables and copyable starter snippets when customizing your templates.
       year_presentation_modes_title: Presentation Format by Year
       year_presentation_modes_help: Choose whether each year displays the built-in interactive animated slideshow or a custom Blade template.
       render_mode_slideshow: "Interactive Story Slideshow (Mithril & Anime.js)"
@@ -140,6 +142,20 @@ huseyinfiliz-rewind:
       unsaved_exit_confirm: "You have unsaved changes. Are you sure you want to exit?"
       editor_tip: "Tip: Press Ctrl+S / Cmd+S to save. Press Tab to indent (4 spaces)."
       view_variables: Available Blade Variables & Cheatsheet
+      active_badge: Active
+      copy: Copy
+      copied: "Copied: {text}"
+      copy_blade_tag: Copy Blade tag
+      var_group_context: User & Forum Context
+      var_group_user_activity: User Activity Metrics
+      var_group_social_content: Social & Content
+      var_group_community: Community Metrics
+      var_group_extensions: Extension Metrics
+      custom_user_metric: Custom user metric
+      custom_community_metric: Custom community metric
+      example_stat_card: "Example 1: Displaying a Stat Card with Blade"
+      example_loop_words: "Example 2: Looping through Top Words / Emojis"
+      example_conditional_friend: "Example 3: Conditional Collaborator Highlight"
 
     generate_modal:
       community_title: Generate Community Rewind

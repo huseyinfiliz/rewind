@@ -31,6 +31,31 @@ type SlideSection = {
   slides: string[];
 };
 
+type CustomTemplateVariable = {
+  variable: string;
+  description: string | null;
+  scope?: 'user' | 'community';
+};
+
+type CustomVariableGroup = {
+  key: string;
+  title: string | null;
+  icon: string;
+  variables: CustomTemplateVariable[];
+};
+
+type VariableRow = {
+  variable: string;
+  description: string;
+};
+
+type VariableGroupCard = {
+  key: string;
+  title: Mithril.Children;
+  icon: string;
+  variables: VariableRow[];
+};
+
 const USER_SLIDE_SECTIONS: SlideSection[] = [
   {
     key: 'core',
@@ -85,6 +110,7 @@ export default class RewindSettingsPage extends ExtensionPage {
   private historicalYears: number[] = [];
 
   private customTemplates: CustomTemplate[] = [];
+  private customVariables: CustomVariableGroup[] = [];
   private loadingTemplates: boolean = false;
   private templatesLoaded: boolean = false;
   activeYear(): number {
@@ -124,12 +150,13 @@ export default class RewindSettingsPage extends ExtensionPage {
     this.loadingTemplates = true;
     m.redraw();
     try {
-      const response = await app.request<{ templates: CustomTemplate[]; activeYear: number }>({
+      const response = await app.request<{ templates: CustomTemplate[]; customVariables?: CustomVariableGroup[]; activeYear: number }>({
         method: 'GET',
         url: app.forum.attribute('apiUrl') + '/rewind-templates',
       });
       if (response && response.templates) {
         this.customTemplates = response.templates;
+        this.customVariables = response.customVariables || [];
         this.templatesLoaded = true;
       }
     } catch (e) {
@@ -766,46 +793,46 @@ export default class RewindSettingsPage extends ExtensionPage {
 
   templateListView(): Mithril.Children {
     const activeYear = this.activeYear();
+    const showVariables = this.expandedSections.has('ref_variables');
+    const showExamples = this.expandedSections.has('ref_examples');
 
     return (
-      <div className="RewindSettings-sections">
+      <Form className="AdminPage-settingsForm AdminPage-settingsForm--sectioned">
         <SettingsSection
           id="huseyinfiliz-rewind-section-templates"
           label={app.translator.trans('huseyinfiliz-rewind.admin.templates.title')}
           description={app.translator.trans('huseyinfiliz-rewind.admin.templates.help')}
           icon="fas fa-file-code"
         >
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <div className="RewindSettings-sectionToolbar">
             <Button type="button" className="Button Button--primary" icon="fas fa-plus" onclick={() => this.openCreateTemplateModal()}>
               {app.translator.trans('huseyinfiliz-rewind.admin.templates.create_button')}
             </Button>
           </div>
 
           {this.loadingTemplates ? (
-            <div style={{ padding: '24px 0', textAlign: 'center' }}>
+            <div className="RewindSettings-loading">
               <LoadingIndicator />
             </div>
           ) : this.customTemplates.length === 0 ? (
-            <div className="Alert Alert--info">
-              <div className="Alert-body">
-                <i className="fas fa-info-circle" style={{ marginInlineEnd: '8px' }} />
+            <div className="RewindSettings-emptyState">
+              <i className="fas fa-info-circle RewindSettings-emptyStateIcon" />
+              <div className="RewindSettings-emptyStateBody">
                 <strong>{app.translator.trans('huseyinfiliz-rewind.admin.templates.no_templates_found')}</strong>
-                <p className="helpText" style={{ margin: '6px 0 0 0' }}>
-                  {app.translator.trans('huseyinfiliz-rewind.admin.templates.empty_help')}
-                </p>
+                <p className="helpText">{app.translator.trans('huseyinfiliz-rewind.admin.templates.empty_help')}</p>
               </div>
             </div>
           ) : (
-            <div className="RewindSettings-templatesTable">
+            <div className="RewindSettings-list">
               {this.customTemplates.map((template) => (
-                <div className="RewindSettings-templateRow" key={template.id}>
+                <div className="RewindSettings-itemRow RewindSettings-templateRow" key={template.id}>
                   <div className="RewindSettings-templateRowLeft">
                     <i className={this.getTemplateIcon(template.type) + ' RewindSettings-templateRowIcon'} />
                     <div className="RewindSettings-templateRowTitle">
                       <span className="RewindSettings-templateFilename">{template.filename}</span>
                       <span className="RewindSettings-pathBadge">{template.title}</span>
                     </div>
-                    <span className="helpText" style={{ margin: 0 }}>
+                    <span className="helpText RewindSettings-templateMeta">
                       {formatBytes(template.size)} • {new Date(template.modifiedAt).toLocaleDateString()}
                     </span>
                   </div>
@@ -829,16 +856,18 @@ export default class RewindSettingsPage extends ExtensionPage {
           description={app.translator.trans('huseyinfiliz-rewind.admin.settings.year_presentation_modes_help')}
           icon="fas fa-calendar-alt"
         >
-          <div className="RewindSettings-yearModesTable">
+          <div className="RewindSettings-list">
             {this.getAllDisplayYears().map((year) => {
               const yearModes = this.getYearModes();
               const currentMode = yearModes[String(year)] || '';
 
               return (
-                <div className="RewindSettings-yearModeRow" key={String(year)}>
+                <div className="RewindSettings-itemRow RewindSettings-yearModeRow" key={String(year)}>
                   <div className="RewindSettings-yearModeYear">
                     <strong>{year}</strong>
-                    {activeYear === year && <span className="RewindSettings-pathBadge">Active</span>}
+                    {activeYear === year && (
+                      <span className="RewindSettings-pathBadge">{app.translator.trans('huseyinfiliz-rewind.admin.templates.active_badge')}</span>
+                    )}
                   </div>
                   <Select
                     value={currentMode || 'slideshow'}
@@ -852,94 +881,118 @@ export default class RewindSettingsPage extends ExtensionPage {
               );
             })}
           </div>
-          <div className="Form-group Form-controls">{this.submitButton()}</div>
         </SettingsSection>
 
-        <SettingsSection
-          id="huseyinfiliz-rewind-section-variables"
-          label={app.translator.trans('huseyinfiliz-rewind.admin.settings.templates_variables_title')}
-          description={app.translator.trans('huseyinfiliz-rewind.admin.settings.templates_variables_help')}
-          icon="fas fa-code"
-        >
-          {this.renderVariablesCheatsheet()}
-        </SettingsSection>
+        <div className="Form-group Form-controls">{this.submitButton()}</div>
 
         <SettingsSection
-          id="huseyinfiliz-rewind-section-examples"
-          label={app.translator.trans('huseyinfiliz-rewind.admin.settings.templates_examples_title')}
-          icon="fas fa-terminal"
+          id="huseyinfiliz-rewind-section-reference"
+          label={app.translator.trans('huseyinfiliz-rewind.admin.settings.templates_reference_title')}
+          description={app.translator.trans('huseyinfiliz-rewind.admin.settings.templates_reference_help')}
+          icon="fas fa-book-open"
         >
-          <div className="RewindSettings-snippetBox">
-            <div className="RewindSettings-snippetHeader">
-              <span>Example 1: Displaying a Stat Card with Blade</span>
-              <button
-                type="button"
-                className="Button Button--link"
-                onclick={() =>
-                  this.copyToClipboard(
-                    `<div class="stat-card">\n    <h3>{{ $user->display_name }}'s {{ $year }} Stats</h3>\n    <p>You wrote <strong>{{ number_format($metrics['post_count']['count'] ?? 0) }}</strong> posts!</p>\n</div>`
-                  )
-                }
-              >
-                <i className="fas fa-copy" /> Copy
+          <div className="RewindSettings-referenceAccordions">
+            <div className={'RewindSettings-accordion' + (showVariables ? ' RewindSettings-accordion--open' : '')}>
+              <button className="RewindSettings-accordionHeader" type="button" onclick={() => this.toggleSection('ref_variables')}>
+                <i className="fas fa-code RewindSettings-accordionIcon" />
+                <span className="RewindSettings-accordionTitle">
+                  {app.translator.trans('huseyinfiliz-rewind.admin.settings.templates_variables_title')}
+                </span>
+                <i className={'fas ' + (showVariables ? 'fa-chevron-up' : 'fa-chevron-down') + ' RewindSettings-accordionChevron'} />
               </button>
+              {showVariables && (
+                <div className="RewindSettings-accordionBody">
+                  <p className="helpText">{app.translator.trans('huseyinfiliz-rewind.admin.settings.templates_variables_help')}</p>
+                  {this.renderVariablesCheatsheet()}
+                </div>
+              )}
             </div>
-            <pre className="RewindSettings-codeBlock">
-              {`<div class="stat-card">
+
+            <div className={'RewindSettings-accordion' + (showExamples ? ' RewindSettings-accordion--open' : '')}>
+              <button className="RewindSettings-accordionHeader" type="button" onclick={() => this.toggleSection('ref_examples')}>
+                <i className="fas fa-terminal RewindSettings-accordionIcon" />
+                <span className="RewindSettings-accordionTitle">
+                  {app.translator.trans('huseyinfiliz-rewind.admin.settings.templates_examples_title')}
+                </span>
+                <i className={'fas ' + (showExamples ? 'fa-chevron-up' : 'fa-chevron-down') + ' RewindSettings-accordionChevron'} />
+              </button>
+              {showExamples && (
+                <div className="RewindSettings-accordionBody">
+                  <div className="RewindSettings-snippetBox">
+                    <div className="RewindSettings-snippetHeader">
+                      <span>{app.translator.trans('huseyinfiliz-rewind.admin.templates.example_stat_card')}</span>
+                      <button
+                        type="button"
+                        className="Button Button--link"
+                        onclick={() =>
+                          this.copyToClipboard(
+                            `<div class="stat-card">\n    <h3>{{ $user->display_name }}'s {{ $year }} Stats</h3>\n    <p>You wrote <strong>{{ number_format($metrics['post_count']['count'] ?? 0) }}</strong> posts!</p>\n</div>`
+                          )
+                        }
+                      >
+                        <i className="fas fa-copy" /> {app.translator.trans('huseyinfiliz-rewind.admin.templates.copy')}
+                      </button>
+                    </div>
+                    <pre className="RewindSettings-codeBlock">
+                      {`<div class="stat-card">
     <h3>{{ $user->display_name }}'s {{ $year }} Stats</h3>
     <p>You wrote <strong>{{ number_format($metrics['post_count']['count'] ?? 0) }}</strong> posts!</p>
 </div>`}
-            </pre>
-          </div>
+                    </pre>
+                  </div>
 
-          <div className="RewindSettings-snippetBox">
-            <div className="RewindSettings-snippetHeader">
-              <span>Example 2: Looping through Top Words / Emojis</span>
-              <button
-                type="button"
-                className="Button Button--link"
-                onclick={() =>
-                  this.copyToClipboard(
-                    `@foreach($metrics['top_words']['words'] ?? [] as $w)\n    <span class="badge">{{ $w['word'] }} ({{ $w['count'] }})</span>\n@endforeach`
-                  )
-                }
-              >
-                <i className="fas fa-copy" /> Copy
-              </button>
-            </div>
-            <pre className="RewindSettings-codeBlock">
-              {`@foreach($metrics['top_words']['words'] ?? [] as $w)
+                  <div className="RewindSettings-snippetBox">
+                    <div className="RewindSettings-snippetHeader">
+                      <span>{app.translator.trans('huseyinfiliz-rewind.admin.templates.example_loop_words')}</span>
+                      <button
+                        type="button"
+                        className="Button Button--link"
+                        onclick={() =>
+                          this.copyToClipboard(
+                            `@foreach($metrics['top_words']['words'] ?? [] as $w)\n    <span class="badge">{{ $w['word'] }} ({{ $w['count'] }})</span>\n@endforeach`
+                          )
+                        }
+                      >
+                        <i className="fas fa-copy" /> {app.translator.trans('huseyinfiliz-rewind.admin.templates.copy')}
+                      </button>
+                    </div>
+                    <pre className="RewindSettings-codeBlock">
+                      {`@foreach($metrics['top_words']['words'] ?? [] as $w)
     <span class="badge">{{ $w['word'] }} ({{ $w['count'] }})</span>
 @endforeach`}
-            </pre>
-          </div>
+                    </pre>
+                  </div>
 
-          <div className="RewindSettings-snippetBox">
-            <div className="RewindSettings-snippetHeader">
-              <span>Example 3: Conditional Collaborator Highlight</span>
-              <button
-                type="button"
-                className="Button Button--link"
-                onclick={() =>
-                  this.copyToClipboard(
-                    `@if(!empty($metrics['best_friend']['username']))\n    <div class="best-friend">\n        <span>Best Friend: {{ $metrics['best_friend']['display_name'] }}</span>\n        <span>{{ $metrics['best_friend']['interaction_count'] }} interactions</span>\n    </div>\n@endif`
-                  )
-                }
-              >
-                <i className="fas fa-copy" /> Copy
-              </button>
-            </div>
-            <pre className="RewindSettings-codeBlock">
-              {`@if(!empty($metrics['best_friend']['username']))
+                  <div className="RewindSettings-snippetBox">
+                    <div className="RewindSettings-snippetHeader">
+                      <span>{app.translator.trans('huseyinfiliz-rewind.admin.templates.example_conditional_friend')}</span>
+                      <button
+                        type="button"
+                        className="Button Button--link"
+                        onclick={() =>
+                          this.copyToClipboard(
+                            `@if(!empty($metrics['best_friend']['username']))\n    <div class="best-friend">\n        <span>Best Friend: {{ $metrics['best_friend']['display_name'] }}</span>\n        <span>{{ $metrics['best_friend']['interaction_count'] }} interactions</span>\n    </div>\n@endif`
+                          )
+                        }
+                      >
+                        <i className="fas fa-copy" /> {app.translator.trans('huseyinfiliz-rewind.admin.templates.copy')}
+                      </button>
+                    </div>
+                    <pre className="RewindSettings-codeBlock">
+                      {`@if(!empty($metrics['best_friend']['username']))
     <div class="best-friend">
         <span>Best Friend: {{ $metrics['best_friend']['display_name'] }}</span>
         <span>{{ $metrics['best_friend']['interaction_count'] }} interactions</span>
     </div>
 @endif`}
-            </pre>
+                    </pre>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </SettingsSection>
-      </div>
+      </Form>
     );
   }
 
@@ -957,16 +1010,11 @@ export default class RewindSettingsPage extends ExtensionPage {
             </Button>
             <span className="RewindSettings-editorFilename">{this.editingTemplate.filename}</span>
             <span className="RewindSettings-pathBadge">{this.editingTemplate.title}</span>
-            <span className="helpText" style={{ margin: 0 }}>
+            <span className="helpText RewindSettings-templateMeta">
               <code>storage/rewind/views/{this.editingTemplate.filename}</code>
             </span>
             {isDirty && (
-              <span
-                className="badge badge--warning"
-                style={{ background: '#f59e0b', color: '#fff', padding: '2px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: 600 }}
-              >
-                {app.translator.trans('huseyinfiliz-rewind.admin.templates.unsaved_changes')}
-              </span>
+              <span className="RewindSettings-unsavedBadge">{app.translator.trans('huseyinfiliz-rewind.admin.templates.unsaved_changes')}</span>
             )}
           </div>
           <div className="RewindSettings-editorHeaderRight">
@@ -986,8 +1034,8 @@ export default class RewindSettingsPage extends ExtensionPage {
           </div>
         </div>
 
-        <p className="helpText" style={{ margin: '8px 0 12px 0' }}>
-          <i className="fas fa-keyboard" style={{ marginInlineEnd: '5px' }} />
+        <p className="helpText RewindSettings-editorTip">
+          <i className="fas fa-keyboard" />
           {app.translator.trans('huseyinfiliz-rewind.admin.templates.editor_tip')}
         </p>
 
@@ -1006,10 +1054,7 @@ export default class RewindSettingsPage extends ExtensionPage {
           />
         </div>
 
-        <div
-          className={'RewindSettings-accordion' + (this.showVariablesInEditor ? ' RewindSettings-accordion--open' : '')}
-          style={{ marginTop: '20px' }}
-        >
+        <div className={'RewindSettings-accordion RewindSettings-editorVariables' + (this.showVariablesInEditor ? ' RewindSettings-accordion--open' : '')}>
           <button
             className="RewindSettings-accordionHeader"
             type="button"
@@ -1023,9 +1068,7 @@ export default class RewindSettingsPage extends ExtensionPage {
           </button>
           {this.showVariablesInEditor && (
             <div className="RewindSettings-accordionBody">
-              <p className="helpText" style={{ marginBottom: '12px' }}>
-                {app.translator.trans('huseyinfiliz-rewind.admin.settings.templates_variables_help')}
-              </p>
+              <p className="helpText">{app.translator.trans('huseyinfiliz-rewind.admin.settings.templates_variables_help')}</p>
               {this.renderVariablesCheatsheet()}
             </div>
           )}
@@ -1034,98 +1077,145 @@ export default class RewindSettingsPage extends ExtensionPage {
     );
   }
 
+  resolveVariableDescription(item: CustomTemplateVariable): string {
+    if (item.description !== null && item.description !== '') {
+      return item.description;
+    }
+
+    const key =
+      item.scope === 'community'
+        ? 'huseyinfiliz-rewind.admin.templates.custom_community_metric'
+        : 'huseyinfiliz-rewind.admin.templates.custom_user_metric';
+
+    return extractText(app.translator.trans(key));
+  }
+
   renderVariablesCheatsheet(): Mithril.Children {
+    const extraFor = (groupKey: string): VariableRow[] =>
+      (this.customVariables.find((g) => g.key === groupKey)?.variables || []).map((item) => ({
+        variable: item.variable,
+        description: this.resolveVariableDescription(item),
+      }));
+
+    const builtInCards: VariableGroupCard[] = [
+      {
+        key: 'context',
+        title: app.translator.trans('huseyinfiliz-rewind.admin.templates.var_group_context'),
+        icon: 'fas fa-user',
+        variables: [
+          { variable: '$user->username', description: 'Username handle' },
+          { variable: '$user->display_name', description: 'Display name' },
+          { variable: '$user->avatar_url', description: 'Avatar image URL' },
+          { variable: '$user->id', description: 'User ID number' },
+          { variable: '$year', description: 'Active rewind year' },
+          { variable: '$forumTitle', description: 'Forum title string' },
+          { variable: '$isOwner', description: 'True if viewer is owner' },
+          { variable: '$canModerate', description: 'True if viewer is admin/moderator' },
+          ...extraFor('context'),
+        ],
+      },
+      {
+        key: 'user_activity',
+        title: app.translator.trans('huseyinfiliz-rewind.admin.templates.var_group_user_activity'),
+        icon: 'fas fa-chart-bar',
+        variables: [
+          { variable: "$metrics['post_count']['count']", description: 'Total posts created' },
+          { variable: "$metrics['discussion_count']['count']", description: 'Total discussions started' },
+          { variable: "$metrics['active_days']['count']", description: 'Total active days in year' },
+          { variable: "$metrics['word_count']['count']", description: 'Total words written' },
+          { variable: "$metrics['most_active_month']['peak_month']", description: 'Peak active month (1-12)' },
+          { variable: "$metrics['most_active_month']['peak_count']", description: 'Posts in peak month' },
+          { variable: "$metrics['night_owl']['peak_hour']", description: 'Most active hour (0-23)' },
+          { variable: "$metrics['night_owl']['is_night_owl']", description: 'True if active at night' },
+          ...extraFor('user_activity'),
+        ],
+      },
+      {
+        key: 'social_content',
+        title: app.translator.trans('huseyinfiliz-rewind.admin.templates.var_group_social_content'),
+        icon: 'fas fa-heart',
+        variables: [
+          { variable: "$metrics['best_post']['content_html']", description: 'HTML content of top post' },
+          { variable: "$metrics['best_post']['discussion_title']", description: 'Title of thread' },
+          { variable: "$metrics['best_post']['count']", description: 'Likes/reactions count' },
+          { variable: "$metrics['top_tag']['tag_name']", description: 'Top tag name' },
+          { variable: "$metrics['top_tag']['tag_color']", description: 'Tag color code' },
+          { variable: "$metrics['best_friend']['display_name']", description: 'Top collaborator name' },
+          { variable: "$metrics['best_friend']['avatar_url']", description: 'Collaborator avatar URL' },
+          { variable: "$metrics['likes_received']['count']", description: 'Total likes received' },
+          { variable: "$metrics['likes_given']['count']", description: 'Total likes given' },
+          { variable: "$metrics['best_answers']['count']", description: 'Best answers solved' },
+          { variable: "$metrics['badges_earned']['count']", description: 'Badges earned' },
+          ...extraFor('social_content'),
+        ],
+      },
+      {
+        key: 'community',
+        title: app.translator.trans('huseyinfiliz-rewind.admin.templates.var_group_community'),
+        icon: 'fas fa-users',
+        variables: [
+          { variable: "$metrics['new_users']['count']", description: 'New members registered' },
+          { variable: "$metrics['total_posts']['count']", description: 'Forum-wide total posts' },
+          { variable: "$metrics['total_discussions']['count']", description: 'Forum-wide discussions' },
+          { variable: "$metrics['total_words']['total_words']", description: 'Total words across forum' },
+          { variable: "$metrics['total_words']['avg_words_per_post']", description: 'Average words per post' },
+          { variable: "$metrics['busiest_month']['peak_month']", description: 'Community busiest month (1-12)' },
+          { variable: "$metrics['busiest_month']['peak_count']", description: 'Posts in busiest month' },
+          { variable: "$metrics['peak_hour']['peak_hour']", description: 'Community peak hour (0-23)' },
+          { variable: "$metrics['peak_hour']['peak_count']", description: 'Posts in peak hour' },
+          { variable: "$metrics['top_tag']['name']", description: 'Most used tag name' },
+          { variable: "$metrics['top_tag']['discussion_count']", description: 'Discussions in top tag' },
+          { variable: "$metrics['top_discussion']['title']", description: 'Most active discussion' },
+          { variable: "$metrics['most_active_user']['username']", description: 'Top member username' },
+          { variable: "$metrics['top_contributors']['users']", description: 'Top contributors list (post_count)' },
+          { variable: "$metrics['most_loved']['users']", description: 'Most loved members list (like_count)' },
+          { variable: "$metrics['best_answers_leaderboard']['users']", description: 'Best answers list (answer_count)' },
+          { variable: "$metrics['badge_leaderboard']['users']", description: 'Badge leaderboard list (badge_count)' },
+          ...extraFor('community'),
+        ],
+      },
+    ];
+
+    const builtInKeys = new Set(builtInCards.map((card) => card.key));
+    const customCards: VariableGroupCard[] = this.customVariables
+      .filter((group) => !builtInKeys.has(group.key) && group.variables.length > 0)
+      .map((group) => ({
+        key: group.key,
+        title:
+          group.title !== null && group.title !== ''
+            ? group.title
+            : group.key === 'extensions'
+              ? app.translator.trans('huseyinfiliz-rewind.admin.templates.var_group_extensions')
+              : group.key,
+        icon: group.icon || 'fas fa-puzzle-piece',
+        variables: group.variables.map((item) => ({
+          variable: item.variable,
+          description: this.resolveVariableDescription(item),
+        })),
+      }));
+
+    const cards = [...builtInCards, ...customCards];
+
     return (
       <div className="RewindSettings-varsGrid">
-        {/* User Info & Actor */}
-        <div className="RewindSettings-varCard">
-          <div className="RewindSettings-varCardTitle">
-            <i className="fas fa-user" /> User & Forum Context
+        {cards.map((card) => (
+          <div className="RewindSettings-varCard" key={card.key}>
+            <div className="RewindSettings-varCardTitle">
+              <i className={card.icon} /> {card.title}
+            </div>
+            <div className="RewindSettings-varList">{card.variables.map((row) => this.renderVarRow(row.variable, row.description))}</div>
           </div>
-          <div className="RewindSettings-varList">
-            {this.renderVarRow('$user->username', 'Username handle')}
-            {this.renderVarRow('$user->display_name', 'Display name')}
-            {this.renderVarRow('$user->avatar_url', 'Avatar image URL')}
-            {this.renderVarRow('$user->id', 'User ID number')}
-            {this.renderVarRow('$year', 'Active rewind year')}
-            {this.renderVarRow('$forumTitle', 'Forum title string')}
-            {this.renderVarRow('$isOwner', 'True if viewer is owner')}
-            {this.renderVarRow('$canModerate', 'True if viewer is admin/moderator')}
-          </div>
-        </div>
-
-        {/* Core User Metrics */}
-        <div className="RewindSettings-varCard">
-          <div className="RewindSettings-varCardTitle">
-            <i className="fas fa-chart-bar" /> User Activity Metrics
-          </div>
-          <div className="RewindSettings-varList">
-            {this.renderVarRow("$metrics['post_count']['count']", 'Total posts created')}
-            {this.renderVarRow("$metrics['discussion_count']['count']", 'Total discussions started')}
-            {this.renderVarRow("$metrics['active_days']['count']", 'Total active days in year')}
-            {this.renderVarRow("$metrics['word_count']['count']", 'Total words written')}
-            {this.renderVarRow("$metrics['most_active_month']['peak_month']", 'Peak active month (1-12)')}
-            {this.renderVarRow("$metrics['most_active_month']['peak_count']", 'Posts in peak month')}
-            {this.renderVarRow("$metrics['night_owl']['peak_hour']", 'Most active hour (0-23)')}
-            {this.renderVarRow("$metrics['night_owl']['is_night_owl']", 'True if active at night')}
-          </div>
-        </div>
-
-        {/* Social & Content */}
-        <div className="RewindSettings-varCard">
-          <div className="RewindSettings-varCardTitle">
-            <i className="fas fa-heart" /> Social & Content
-          </div>
-          <div className="RewindSettings-varList">
-            {this.renderVarRow("$metrics['best_post']['content_html']", 'HTML content of top post')}
-            {this.renderVarRow("$metrics['best_post']['discussion_title']", 'Title of thread')}
-            {this.renderVarRow("$metrics['best_post']['count']", 'Likes/reactions count')}
-            {this.renderVarRow("$metrics['top_tag']['tag_name']", 'Top tag name')}
-            {this.renderVarRow("$metrics['top_tag']['tag_color']", 'Tag color code')}
-            {this.renderVarRow("$metrics['best_friend']['display_name']", 'Top collaborator name')}
-            {this.renderVarRow("$metrics['best_friend']['avatar_url']", 'Collaborator avatar URL')}
-            {this.renderVarRow("$metrics['likes_received']['count']", 'Total likes received')}
-            {this.renderVarRow("$metrics['likes_given']['count']", 'Total likes given')}
-            {this.renderVarRow("$metrics['best_answers']['count']", 'Best answers solved')}
-            {this.renderVarRow("$metrics['badges_earned']['count']", 'Badges earned')}
-          </div>
-        </div>
-
-        {/* Community Metrics */}
-        <div className="RewindSettings-varCard">
-          <div className="RewindSettings-varCardTitle">
-            <i className="fas fa-users" /> Community Metrics
-          </div>
-          <div className="RewindSettings-varList">
-            {this.renderVarRow("$metrics['new_users']['count']", 'New members registered')}
-            {this.renderVarRow("$metrics['total_posts']['count']", 'Forum-wide total posts')}
-            {this.renderVarRow("$metrics['total_discussions']['count']", 'Forum-wide discussions')}
-            {this.renderVarRow("$metrics['total_words']['total_words']", 'Total words across forum')}
-            {this.renderVarRow("$metrics['total_words']['avg_words_per_post']", 'Average words per post')}
-            {this.renderVarRow("$metrics['busiest_month']['peak_month']", 'Community busiest month (1-12)')}
-            {this.renderVarRow("$metrics['busiest_month']['peak_count']", 'Posts in busiest month')}
-            {this.renderVarRow("$metrics['peak_hour']['peak_hour']", 'Community peak hour (0-23)')}
-            {this.renderVarRow("$metrics['peak_hour']['peak_count']", 'Posts in peak hour')}
-            {this.renderVarRow("$metrics['top_tag']['name']", 'Most used tag name')}
-            {this.renderVarRow("$metrics['top_tag']['discussion_count']", 'Discussions in top tag')}
-            {this.renderVarRow("$metrics['top_discussion']['title']", 'Most active discussion')}
-            {this.renderVarRow("$metrics['most_active_user']['username']", 'Top member username')}
-            {this.renderVarRow("$metrics['top_contributors']['users']", 'Top contributors list (post_count)')}
-            {this.renderVarRow("$metrics['most_loved']['users']", 'Most loved members list (like_count)')}
-            {this.renderVarRow("$metrics['best_answers_leaderboard']['users']", 'Best answers list (answer_count)')}
-            {this.renderVarRow("$metrics['badge_leaderboard']['users']", 'Badge leaderboard list (badge_count)')}
-          </div>
-        </div>
+        ))}
       </div>
     );
   }
 
   renderVarRow(variable: string, desc: string): Mithril.Children {
     return (
-      <div className="RewindSettings-varRow" onclick={() => this.copyToClipboard(`{{ ${variable} }}`)}>
+      <div className="RewindSettings-varRow" key={variable} onclick={() => this.copyToClipboard(`{{ ${variable} }}`)}>
         <code className="RewindSettings-varCode">{variable}</code>
         <span className="RewindSettings-varDesc">{desc}</span>
-        <i className="fas fa-copy RewindSettings-varCopy" title="Copy Blade tag" />
+        <i className="fas fa-copy RewindSettings-varCopy" title={extractText(app.translator.trans('huseyinfiliz-rewind.admin.templates.copy_blade_tag'))} />
       </div>
     );
   }
@@ -1133,7 +1223,7 @@ export default class RewindSettingsPage extends ExtensionPage {
   copyToClipboard(text: string) {
     if (navigator.clipboard) {
       navigator.clipboard.writeText(text).then(() => {
-        app.alerts.show({ type: 'success' }, `Copied: ${text}`);
+        app.alerts.show({ type: 'success' }, app.translator.trans('huseyinfiliz-rewind.admin.templates.copied', { text }));
       });
     }
   }
