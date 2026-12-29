@@ -287,6 +287,7 @@ export default class RewindSettingsPage extends ExtensionPage {
     return super.saveSettings(e);
   }
 
+  // @TODO: An ExtensionPage that overrides content() keeps the old stacked layout: override pageTabItems() and pageTabContent() to use tabs. https://docs.flarum.org/extend/update-2_x/#admin-settings-sections-and-tabs
   content() {
     return (
       <div className="RewindSettings">
