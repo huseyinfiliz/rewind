@@ -100,6 +100,8 @@ class ExtensibilityTest extends TestCase
     #[Test]
     public function isEmpty_handles_custom_metrics_differently_for_slideshow_and_blade_modes(): void
     {
+        $this->setting('huseyinfiliz-rewind.year_render_modes', json_encode(['2025' => 'blade']));
+
         $this->app();
 
         $slideshowSnapshot = RewindSnapshot::create([
@@ -123,8 +125,6 @@ class ExtensibilityTest extends TestCase
             'is_public' => true,
             'generated_at' => Carbon::now(),
         ]);
-
-        $this->setting('huseyinfiliz-rewind.year_render_modes', json_encode(['2025' => 'blade']));
 
         $slideshowResponse = $this->send($this->request('GET', '/api/rw-snaps/'.$slideshowSnapshot->id, ['authenticatedAs' => 2]));
         $this->assertSame(200, $slideshowResponse->getStatusCode());
