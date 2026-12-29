@@ -49,7 +49,7 @@ body.RewindSlideshowPage-active {
 /* Progress bar */
 .rw-progress {
   position: absolute;
-  top: 0; left: 0; right: 0;
+  top: 0; inset-inline-start: 0; inset-inline-end: 0;
   display: flex;
   gap: 3px;
   padding: 14px 16px;
@@ -68,7 +68,7 @@ body.RewindSlideshowPage-active {
 /* Close button */
 .rw-close {
   position: absolute;
-  top: 28px; right: 16px;
+  top: 28px; inset-inline-end: 16px;
   z-index: 20;
   background: rgba(0,0,0,0.3);
   border: none;
@@ -268,6 +268,7 @@ body.RewindSlideshowPage-active {
    ============================================ */
 .rw-bg-watermark {
   position: absolute;
+  // @TODO: Left as left/right: this rule also translates, and a translate does not mirror in right-to-left languages as inset-inline-start/end would. https://docs.flarum.org/extend/update-2_x/#theme-and-less
   top: 50%; left: 50%;
   font-size: clamp(12em, 35vw, 30em);
   opacity: 0.03;
@@ -299,11 +300,11 @@ body.RewindSlideshowPage-active {
   transform: translate(-50%, -50%);
   opacity: 0;
 
-  &--0 { width: 250px; height: 250px; top: 15%; left: 20%; }
-  &--1 { width: 180px; height: 180px; top: 70%; left: 75%; }
-  &--2 { width: 300px; height: 300px; top: 40%; left: 55%; }
-  &--3 { width: 140px; height: 140px; top: 80%; left: 25%; }
-  &--4 { width: 220px; height: 220px; top: 20%; left: 80%; }
+  &--0 { width: 250px; height: 250px; top: 15%; inset-inline-start: 20%; }
+  &--1 { width: 180px; height: 180px; top: 70%; inset-inline-start: 75%; }
+  &--2 { width: 300px; height: 300px; top: 40%; inset-inline-start: 55%; }
+  &--3 { width: 140px; height: 140px; top: 80%; inset-inline-start: 25%; }
+  &--4 { width: 220px; height: 220px; top: 20%; inset-inline-start: 80%; }
 }
 
 /* Intro burst particles */
@@ -316,7 +317,7 @@ body.RewindSlideshowPage-active {
 .rw-intro-particle {
   position: absolute;
   top: 55%;
-  left: 50%;
+  inset-inline-start: 50%;
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -357,8 +358,8 @@ body.RewindSlideshowPage-active {
   font-size: 0.92em;
   opacity: 0;
   max-width: 320px;
-  margin-left: auto;
-  margin-right: auto;
+  margin-inline-start: auto;
+  margin-inline-end: auto;
 }
 
 /* ============================================
@@ -466,9 +467,9 @@ body.RewindSlideshowPage-active {
   }
   &--word_count {
     background: linear-gradient(135deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 100%);
-    border-left: 3px solid rgba(255,255,255,0.15);
+    border-inline-start: 3px solid rgba(255,255,255,0.15);
     border-radius: 0 16px 16px 0;
-    padding-left: 30px;
+    padding-inline-start: 30px;
   }
   &--best_answers {
     background: rgba(255,255,255,0.05);
@@ -558,14 +559,14 @@ body.RewindSlideshowPage-active {
     font-size: 12px;
     text-shadow: 0 0 8px rgba(255,255,200,0.6);
 
-    &:nth-child(1) { top: 5%; left: 15%; font-size: 10px; }
-    &:nth-child(2) { top: 10%; right: 10%; font-size: 14px; }
-    &:nth-child(3) { top: 25%; left: 5%; font-size: 8px; }
-    &:nth-child(4) { bottom: 20%; right: 5%; font-size: 11px; }
-    &:nth-child(5) { bottom: 10%; left: 10%; font-size: 9px; }
-    &:nth-child(6) { top: 2%; left: 50%; font-size: 7px; }
-    &:nth-child(7) { bottom: 5%; right: 25%; font-size: 12px; }
-    &:nth-child(8) { top: 40%; right: 0; font-size: 8px; }
+    &:nth-child(1) { top: 5%; inset-inline-start: 15%; font-size: 10px; }
+    &:nth-child(2) { top: 10%; inset-inline-end: 10%; font-size: 14px; }
+    &:nth-child(3) { top: 25%; inset-inline-start: 5%; font-size: 8px; }
+    &:nth-child(4) { bottom: 20%; inset-inline-end: 5%; font-size: 11px; }
+    &:nth-child(5) { bottom: 10%; inset-inline-start: 10%; font-size: 9px; }
+    &:nth-child(6) { top: 2%; inset-inline-start: 50%; font-size: 7px; }
+    &:nth-child(7) { bottom: 5%; inset-inline-end: 25%; font-size: 12px; }
+    &:nth-child(8) { top: 40%; inset-inline-end: 0; font-size: 8px; }
   }
 }
 .rw-clock-peak-label {
@@ -604,7 +605,7 @@ body.RewindSlideshowPage-active {
 .rw-spotlight-prefix {
   padding: 4px 12px;
   border-radius: 8px;
-  margin-right: 4px;
+  margin-inline-end: 4px;
   color: #fff;
 }
 
@@ -643,7 +644,7 @@ body.RewindSlideshowPage-active {
 .rw-quote-meta {
   font-size: 1.1em;
   opacity: 0;
-  i { margin-right: 6px; }
+  i { margin-inline-end: 6px; }
 }
 
 /* Post preview card (best_post with excerpt) */
@@ -655,7 +656,7 @@ body.RewindSlideshowPage-active {
   min-width: 300px;
   max-width: 420px;
   width: 100%;
-  text-align: left;
+  text-align: start;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   opacity: 0;
@@ -707,7 +708,7 @@ body.RewindSlideshowPage-active {
   }
 
   blockquote {
-    border-left: 2px solid rgba(255,255,255,0.2);
+    border-inline-start: 2px solid rgba(255,255,255,0.2);
     margin: 4px 0;
     padding: 2px 10px;
     opacity: 0.7;
@@ -738,11 +739,11 @@ body.RewindSlideshowPage-active {
 }
 .rw-heart-burst {
   position: absolute;
-  top: 50%; left: 50%;
+  top: 50%; inset-inline-start: 50%;
   width: 0; height: 0;
   span {
     position: absolute;
-    top: 50%; left: 50%;
+    top: 50%; inset-inline-start: 50%;
     font-size: clamp(1.5em, 5vw, 2.2em);
     opacity: 0;
     color: rgba(255,255,255,0.85);
@@ -754,7 +755,7 @@ body.RewindSlideshowPage-active {
 .rw-heart-stream {
   position: absolute;
   top: 0;
-  left: 0;
+  inset-inline-start: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
@@ -840,7 +841,7 @@ body.RewindSlideshowPage-active {
   i { font-size: clamp(3em, 10vw, 5em); }
 
   &--owner { z-index: 2; opacity: 0; }
-  &--friend { margin-left: -20px; z-index: 1; opacity: 0; }
+  &--friend { margin-inline-start: -20px; z-index: 1; opacity: 0; }
 }
 
 /* Interaction stats grid */
@@ -913,7 +914,7 @@ body.RewindSlideshowPage-active {
 .rw-mention-card-stat {
   font-size: 0.75em;
   opacity: 0.5;
-  i { margin-right: 4px; }
+  i { margin-inline-end: 4px; }
 }
 
 /* ============================================
@@ -1135,13 +1136,13 @@ body.RewindSlideshowPage-active {
     width: clamp(200px, 40vw, 380px);
     height: clamp(200px, 40vw, 380px);
     background: radial-gradient(circle, #667eea, #764ba2);
-    top: 5%; left: 10%;
+    top: 5%; inset-inline-start: 10%;
   }
   &::after {
     width: clamp(160px, 30vw, 280px);
     height: clamp(160px, 30vw, 280px);
     background: radial-gradient(circle, #f093fb, #e44d75);
-    bottom: 10%; right: 8%;
+    bottom: 10%; inset-inline-end: 8%;
     animation-delay: -4.5s;
   }
 }
