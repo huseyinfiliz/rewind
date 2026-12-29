@@ -9,9 +9,9 @@
         "@flarum/jest-config": "^2.1.1",
         "@flarum/prettier-config": "^1.0.0",
         "flarum-tsconfig": "^2.0.0",
-        "flarum-webpack-config": "^3.0.0",
+        "flarum-webpack-config": "^3.1.0",
         "prettier": "^3.10.1",
-        "typescript": "^4.5.4",
+        "typescript": "^5.9.3",
         "typescript-coverage-report": "^2.1.2",
         "webpack": "^5.112.2",
         "webpack-cli": "^7.3.1"
@@ -24,7 +24,7 @@
         "format-check": "prettier --check src",
         "clean-typings": "yarn node -e \"const fs = require('node:fs'); fs.rmSync('dist-typings', { recursive: true, force: true }); fs.mkdirSync('dist-typings');\"",
         "build-typings": "yarn run clean-typings && ([ -e src/@types ] && cp -r src/@types dist-typings/@types || true) && tsc && yarn run post-build-typings",
-        "post-build-typings": "find dist-typings -type f -name '*.d.ts' -print0 | xargs -0 sed -i 's,../src/@types,@types,g'",
+        "post-build-typings": "find dist-typings -type f -name '*.d.ts' -print0 | xargs -0 sed -i.bak 's,../src/@types,@types,g' && find dist-typings -type f -name '*.d.ts.bak' -delete",
         "check-typings": "tsc --noEmit --emitDeclarationOnly false",
         "check-typings-coverage": "typescript-coverage-report",
         "test": "yarn node --experimental-vm-modules $(yarn bin jest) --passWithNoTests"
