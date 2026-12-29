@@ -135,7 +135,13 @@ export default class ProfileRewindPage extends UserPage {
   }
 
   async deleteSnapshot(snapshot: any) {
-    if (!(await app.confirm({ message: app.translator.trans('huseyinfiliz-rewind.forum.profile.controls.confirm_delete') as string }))) {
+    if (
+      !(await app.confirm({
+        message: app.translator.trans('huseyinfiliz-rewind.forum.profile.controls.confirm_delete') as string,
+        confirmText: app.translator.trans('huseyinfiliz-rewind.forum.profile.controls.delete'),
+        danger: true,
+      }))
+    ) {
       return;
     }
 

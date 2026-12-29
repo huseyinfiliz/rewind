@@ -268,7 +268,6 @@ body.RewindSlideshowPage-active {
    ============================================ */
 .rw-bg-watermark {
   position: absolute;
-  // @TODO: Left as left/right: this rule also translates, and a translate does not mirror in right-to-left languages as inset-inline-start/end would. https://docs.flarum.org/extend/update-2_x/#theme-and-less
   top: 50%; left: 50%;
   font-size: clamp(12em, 35vw, 30em);
   opacity: 0.03;
@@ -300,11 +299,11 @@ body.RewindSlideshowPage-active {
   transform: translate(-50%, -50%);
   opacity: 0;
 
-  &--0 { width: 250px; height: 250px; top: 15%; inset-inline-start: 20%; }
-  &--1 { width: 180px; height: 180px; top: 70%; inset-inline-start: 75%; }
-  &--2 { width: 300px; height: 300px; top: 40%; inset-inline-start: 55%; }
-  &--3 { width: 140px; height: 140px; top: 80%; inset-inline-start: 25%; }
-  &--4 { width: 220px; height: 220px; top: 20%; inset-inline-start: 80%; }
+  &--0 { width: 250px; height: 250px; top: 15%; left: 20%; }
+  &--1 { width: 180px; height: 180px; top: 70%; left: 75%; }
+  &--2 { width: 300px; height: 300px; top: 40%; left: 55%; }
+  &--3 { width: 140px; height: 140px; top: 80%; left: 25%; }
+  &--4 { width: 220px; height: 220px; top: 20%; left: 80%; }
 }
 
 /* Intro burst particles */
@@ -468,7 +467,10 @@ body.RewindSlideshowPage-active {
   &--word_count {
     background: linear-gradient(135deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 100%);
     border-inline-start: 3px solid rgba(255,255,255,0.15);
-    border-radius: 0 16px 16px 0;
+    border-start-start-radius: 0;
+    border-start-end-radius: 16px;
+    border-end-end-radius: 16px;
+    border-end-start-radius: 0;
     padding-inline-start: 30px;
   }
   &--best_answers {

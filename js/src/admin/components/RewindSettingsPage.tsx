@@ -1,12 +1,15 @@
 import app from 'flarum/admin/app';
-import ExtensionPage from 'flarum/admin/components/ExtensionPage';
+import ExtensionPage, { type ExtensionPageAttrs } from 'flarum/admin/components/ExtensionPage';
 import type { SaveSubmitEvent } from 'flarum/admin/components/AdminPage';
+import SettingsSection from 'flarum/admin/components/SettingsSection';
 import Button from 'flarum/common/components/Button';
 import Switch from 'flarum/common/components/Switch';
 import Select from 'flarum/common/components/Select';
 import Form from 'flarum/common/components/Form';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import type { TabItem } from 'flarum/common/components/Tabs';
 import extractText from 'flarum/common/utils/extractText';
+import type ItemList from 'flarum/common/utils/ItemList';
 import GenerateModal from './GenerateModal';
 import type { GenerateStep } from './GenerateModal';
 import CreateTemplateModal from './CreateTemplateModal';
@@ -77,7 +80,6 @@ const COMMUNITY_SLIDE_SECTIONS: SlideSection[] = [
 ];
 
 export default class RewindSettingsPage extends ExtensionPage {
-  private activeTab: string = 'general';
   private slidesSubTab: string = 'user';
   private expandedSections: Set<string> = new Set(['core', 'community_overview']);
   private historicalYears: number[] = [];
@@ -213,7 +215,13 @@ export default class RewindSettingsPage extends ExtensionPage {
       confirmMessage = `Are you sure you want to delete ${template.filename}? Rewind will automatically fall back to the built-in default template.`;
     }
 
-    if (!(await app.confirm({ message: confirmMessage }))) {
+    if (
+      !(await app.confirm({
+        message: confirmMessage,
+        confirmText: app.translator.trans('huseyinfiliz-rewind.admin.templates.delete'),
+        danger: true,
+      }))
+    ) {
       return;
     }
 
@@ -239,12 +247,19 @@ export default class RewindSettingsPage extends ExtensionPage {
 
   async exitEditor() {
     const isDirty = this.editorContent !== this.originalContent;
-    if (isDirty && !(await app.confirm({ message: 'You have unsaved changes. Are you sure you want to exit?' }))) {
+    if (
+      isDirty &&
+      !(await app.confirm({
+        message: app.translator.trans('huseyinfiliz-rewind.admin.templates.unsaved_exit_confirm'),
+        danger: true,
+      }))
+    ) {
       return;
     }
     this.editingTemplate = null;
     this.editorContent = '';
     this.originalContent = '';
+    m.redraw();
   }
 
   handleEditorKeydown(e: KeyboardEvent) {
@@ -287,146 +302,204 @@ export default class RewindSettingsPage extends ExtensionPage {
     return super.saveSettings(e);
   }
 
-  // @TODO: An ExtensionPage that overrides content() keeps the old stacked layout: override pageTabItems() and pageTabContent() to use tabs. https://docs.flarum.org/extend/update-2_x/#admin-settings-sections-and-tabs
-  content() {
-    return (
-      <div className="RewindSettings">
-        <div className="RewindSettings-header">
-          <div className="RewindSettings-tabs">
-            {this.tabButton('general', 'fas fa-cog', 'huseyinfiliz-rewind.admin.tabs.general')}
-            {this.tabButton('slides', 'fas fa-layer-group', 'huseyinfiliz-rewind.admin.tabs.slides')}
-            {this.tabButton('templates', 'fas fa-code', 'huseyinfiliz-rewind.admin.tabs.templates')}
-            {this.tabButton('advanced', 'fas fa-wrench', 'huseyinfiliz-rewind.admin.tabs.advanced')}
-          </div>
-        </div>
-        <div className="RewindSettings-content">
-          {this.activeTab === 'general' && this.generalTab()}
-          {this.activeTab === 'slides' && this.slidesTab()}
-          {this.activeTab === 'templates' && this.templatesTab()}
-          {this.activeTab === 'advanced' && this.advancedTab()}
-        </div>
-      </div>
+  pageTabItems(): ItemList<TabItem> {
+    const items = super.pageTabItems();
+    const unsavedTabs = this.unsavedTabs();
+    const unsavedLabel = extractText(app.translator.trans('core.admin.extension.unsaved_changes'));
+
+    items.add(
+      'general',
+      {
+        id: 'general',
+        label: app.translator.trans('huseyinfiliz-rewind.admin.tabs.general'),
+        icon: 'fas fa-cog',
+        indicator: unsavedTabs.has('general'),
+        indicatorLabel: unsavedTabs.has('general') ? unsavedLabel : undefined,
+      },
+      100
     );
+    items.add(
+      'slides',
+      {
+        id: 'slides',
+        label: app.translator.trans('huseyinfiliz-rewind.admin.tabs.slides'),
+        icon: 'fas fa-layer-group',
+        indicator: unsavedTabs.has('slides'),
+        indicatorLabel: unsavedTabs.has('slides') ? unsavedLabel : undefined,
+      },
+      90
+    );
+    items.add(
+      'templates',
+      {
+        id: 'templates',
+        label: app.translator.trans('huseyinfiliz-rewind.admin.tabs.templates'),
+        icon: 'fas fa-code',
+        indicator: unsavedTabs.has('templates'),
+        indicatorLabel: unsavedTabs.has('templates') ? unsavedLabel : undefined,
+      },
+      80
+    );
+    items.add(
+      'advanced',
+      {
+        id: 'advanced',
+        label: app.translator.trans('huseyinfiliz-rewind.admin.tabs.advanced'),
+        icon: 'fas fa-wrench',
+      },
+      70
+    );
+
+    return items;
   }
 
-  tabButton(tab: string, iconClass: string, labelKey: string): Mithril.Children {
-    return (
-      <Button
-        className={'Button ' + (this.activeTab === tab ? 'Button--primary' : '')}
-        icon={iconClass}
-        onclick={() => {
-          this.activeTab = tab;
-        }}
-      >
-        {app.translator.trans(labelKey)}
-      </Button>
-    );
+  pageTabContent(tab: string, vnode: Mithril.VnodeDOM<ExtensionPageAttrs, this>): Mithril.Children {
+    let content: Mithril.Children;
+
+    switch (tab) {
+      case 'general':
+        content = this.generalTab();
+        break;
+      case 'slides':
+        content = this.slidesTab();
+        break;
+      case 'templates':
+        content = this.templatesTab();
+        break;
+      case 'advanced':
+        content = this.advancedTab();
+        break;
+      default:
+        return super.pageTabContent(tab, vnode);
+    }
+
+    return <div className="ExtensionPage-settings RewindSettings">{content}</div>;
   }
 
   generalTab(): Mithril.Children {
     return (
-      <Form>
-        <div className="Form-group">
-          {this.buildSettingComponent({
-            type: 'boolean',
-            setting: 'huseyinfiliz-rewind.enabled',
-            label: app.translator.trans('huseyinfiliz-rewind.admin.settings.enabled_label'),
-          })}
-        </div>
-        <div className="Form-group">
-          {this.buildSettingComponent({
-            type: 'boolean',
-            setting: 'huseyinfiliz-rewind.automatic_year',
-            label: app.translator.trans('huseyinfiliz-rewind.admin.settings.automatic_year_label'),
-          })}
-          <p className="helpText">
-            {app.translator.trans('huseyinfiliz-rewind.admin.settings.automatic_year_help', { year: app.forum.attribute('rewindPreviousYear') })}
-          </p>
-        </div>
-        <div className="Form-group">
-          <label>{app.translator.trans('huseyinfiliz-rewind.admin.settings.active_year_label')}</label>
-          <input
-            className="FormControl"
-            type="number"
-            min="2000"
-            max="2100"
-            step="1"
-            bidi={this.setting('huseyinfiliz-rewind.active_year')}
-            disabled={!!Number(this.setting('huseyinfiliz-rewind.automatic_year')())}
-          />
-        </div>
-        <div className="Form-group">
-          {this.buildSettingComponent({
-            type: 'boolean',
-            setting: 'huseyinfiliz-rewind.automatic_community',
-            label: app.translator.trans('huseyinfiliz-rewind.admin.settings.automatic_community_label'),
-          })}
-          <p className="helpText">{app.translator.trans('huseyinfiliz-rewind.admin.settings.automatic_community_help')}</p>
-        </div>
-        <div className="Form-group">
-          {this.buildSettingComponent({
-            type: 'boolean',
-            setting: 'huseyinfiliz-rewind.public_content_only',
-            label: app.translator.trans('huseyinfiliz-rewind.admin.settings.public_content_only_label'),
-          })}
-          <p className="helpText">{app.translator.trans('huseyinfiliz-rewind.admin.settings.public_content_only_help')}</p>
-        </div>
-        <div className="Form-group">
-          {this.buildSettingComponent({
-            type: 'boolean',
-            setting: 'huseyinfiliz-rewind.default_public',
-            label: app.translator.trans('huseyinfiliz-rewind.admin.settings.default_public_label'),
-          })}
-          <p className="helpText">{app.translator.trans('huseyinfiliz-rewind.admin.settings.default_public_help')}</p>
-        </div>
-        <div className="Form-group">
-          {this.buildSettingComponent({
-            type: 'boolean',
-            setting: 'huseyinfiliz-rewind.show_menu_link',
-            label: app.translator.trans('huseyinfiliz-rewind.admin.settings.show_menu_link_label'),
-          })}
-        </div>
-        <div className="Form-group">
-          {this.buildSettingComponent({
-            type: 'boolean',
-            setting: 'huseyinfiliz-rewind.community_comparison_enabled',
-            label: app.translator.trans('huseyinfiliz-rewind.admin.settings.community_comparison_label'),
-          })}
-          <p className="helpText">{app.translator.trans('huseyinfiliz-rewind.admin.settings.community_comparison_help')}</p>
-        </div>
-        <div className="Form-group">{this.submitButton()}</div>
+      <Form className="AdminPage-settingsForm AdminPage-settingsForm--sectioned">
+        <SettingsSection
+          id="huseyinfiliz-rewind-section-availability"
+          label={app.translator.trans('huseyinfiliz-rewind.admin.settings.general_availability_section_title')}
+          description={app.translator.trans('huseyinfiliz-rewind.admin.settings.general_availability_section_description')}
+          icon="fas fa-calendar-check"
+        >
+          <div className="Form-group">
+            {this.buildSettingComponent({
+              type: 'boolean',
+              setting: 'huseyinfiliz-rewind.enabled',
+              label: app.translator.trans('huseyinfiliz-rewind.admin.settings.enabled_label'),
+            })}
+          </div>
+          <div className="Form-group">
+            {this.buildSettingComponent({
+              type: 'boolean',
+              setting: 'huseyinfiliz-rewind.automatic_year',
+              label: app.translator.trans('huseyinfiliz-rewind.admin.settings.automatic_year_label'),
+            })}
+            <p className="helpText">
+              {app.translator.trans('huseyinfiliz-rewind.admin.settings.automatic_year_help', { year: app.forum.attribute('rewindPreviousYear') })}
+            </p>
+          </div>
+          <div className="Form-group">
+            <label>{app.translator.trans('huseyinfiliz-rewind.admin.settings.active_year_label')}</label>
+            <input
+              className="FormControl"
+              type="number"
+              min="2000"
+              max="2100"
+              step="1"
+              bidi={this.setting('huseyinfiliz-rewind.active_year')}
+              disabled={!!Number(this.setting('huseyinfiliz-rewind.automatic_year')())}
+            />
+          </div>
+          <div className="Form-group">
+            {this.buildSettingComponent({
+              type: 'boolean',
+              setting: 'huseyinfiliz-rewind.automatic_community',
+              label: app.translator.trans('huseyinfiliz-rewind.admin.settings.automatic_community_label'),
+            })}
+            <p className="helpText">{app.translator.trans('huseyinfiliz-rewind.admin.settings.automatic_community_help')}</p>
+          </div>
+        </SettingsSection>
+        <SettingsSection
+          id="huseyinfiliz-rewind-section-privacy"
+          label={app.translator.trans('huseyinfiliz-rewind.admin.settings.general_privacy_section_title')}
+          description={app.translator.trans('huseyinfiliz-rewind.admin.settings.general_privacy_section_description')}
+          icon="fas fa-shield-alt"
+        >
+          <div className="Form-group">
+            {this.buildSettingComponent({
+              type: 'boolean',
+              setting: 'huseyinfiliz-rewind.public_content_only',
+              label: app.translator.trans('huseyinfiliz-rewind.admin.settings.public_content_only_label'),
+            })}
+            <p className="helpText">{app.translator.trans('huseyinfiliz-rewind.admin.settings.public_content_only_help')}</p>
+          </div>
+          <div className="Form-group">
+            {this.buildSettingComponent({
+              type: 'boolean',
+              setting: 'huseyinfiliz-rewind.default_public',
+              label: app.translator.trans('huseyinfiliz-rewind.admin.settings.default_public_label'),
+            })}
+            <p className="helpText">{app.translator.trans('huseyinfiliz-rewind.admin.settings.default_public_help')}</p>
+          </div>
+          <div className="Form-group">
+            {this.buildSettingComponent({
+              type: 'boolean',
+              setting: 'huseyinfiliz-rewind.show_menu_link',
+              label: app.translator.trans('huseyinfiliz-rewind.admin.settings.show_menu_link_label'),
+            })}
+          </div>
+          <div className="Form-group">
+            {this.buildSettingComponent({
+              type: 'boolean',
+              setting: 'huseyinfiliz-rewind.community_comparison_enabled',
+              label: app.translator.trans('huseyinfiliz-rewind.admin.settings.community_comparison_label'),
+            })}
+            <p className="helpText">{app.translator.trans('huseyinfiliz-rewind.admin.settings.community_comparison_help')}</p>
+          </div>
+        </SettingsSection>
+        <div className="Form-group Form-controls">{this.submitButton()}</div>
       </Form>
     );
   }
 
   slidesTab(): Mithril.Children {
     return (
-      <Form>
-        <div className="RewindSettings-metricsPills">
-          <button
-            className={'RewindSettings-pill' + (this.slidesSubTab === 'user' ? ' active' : '')}
-            onclick={() => {
-              this.slidesSubTab = 'user';
-            }}
-            type="button"
-          >
-            <i className="fas fa-user" /> {app.translator.trans('huseyinfiliz-rewind.admin.settings.slides_user')}
-          </button>
-          <button
-            className={'RewindSettings-pill' + (this.slidesSubTab === 'community' ? ' active' : '')}
-            onclick={() => {
-              this.slidesSubTab = 'community';
-            }}
-            type="button"
-          >
-            <i className="fas fa-users" /> {app.translator.trans('huseyinfiliz-rewind.admin.settings.slides_community')}
-          </button>
-        </div>
-        <p className="helpText">{app.translator.trans('huseyinfiliz-rewind.admin.settings.slides_help')}</p>
-        {this.slidesSubTab === 'user' && this.renderSlideToggles(USER_SLIDE_SECTIONS, 'huseyinfiliz-rewind.hidden_user_slides', 'slide')}
-        {this.slidesSubTab === 'community' &&
-          this.renderSlideToggles(COMMUNITY_SLIDE_SECTIONS, 'huseyinfiliz-rewind.hidden_community_slides', 'community_slide')}
-        <div className="Form-group">{this.submitButton()}</div>
+      <Form className="AdminPage-settingsForm AdminPage-settingsForm--sectioned">
+        <SettingsSection
+          id="huseyinfiliz-rewind-section-slides"
+          label={app.translator.trans('huseyinfiliz-rewind.admin.settings.slides_section_title')}
+          description={app.translator.trans('huseyinfiliz-rewind.admin.settings.slides_help')}
+          icon="fas fa-layer-group"
+        >
+          <div className="RewindSettings-metricsPills">
+            <button
+              className={'RewindSettings-pill' + (this.slidesSubTab === 'user' ? ' active' : '')}
+              onclick={() => {
+                this.slidesSubTab = 'user';
+              }}
+              type="button"
+            >
+              <i className="fas fa-user" /> {app.translator.trans('huseyinfiliz-rewind.admin.settings.slides_user')}
+            </button>
+            <button
+              className={'RewindSettings-pill' + (this.slidesSubTab === 'community' ? ' active' : '')}
+              onclick={() => {
+                this.slidesSubTab = 'community';
+              }}
+              type="button"
+            >
+              <i className="fas fa-users" /> {app.translator.trans('huseyinfiliz-rewind.admin.settings.slides_community')}
+            </button>
+          </div>
+          {this.slidesSubTab === 'user' && this.renderSlideToggles(USER_SLIDE_SECTIONS, 'huseyinfiliz-rewind.hidden_user_slides', 'slide')}
+          {this.slidesSubTab === 'community' &&
+            this.renderSlideToggles(COMMUNITY_SLIDE_SECTIONS, 'huseyinfiliz-rewind.hidden_community_slides', 'community_slide')}
+        </SettingsSection>
+        <div className="Form-group Form-controls">{this.submitButton()}</div>
       </Form>
     );
   }
@@ -489,35 +562,52 @@ export default class RewindSettingsPage extends ExtensionPage {
 
   advancedTab(): Mithril.Children {
     return (
-      <div>
-        <div className="Form-group">
-          <h3>{app.translator.trans('huseyinfiliz-rewind.admin.settings.generate_community_title')}</h3>
-          <p className="helpText">{app.translator.trans('huseyinfiliz-rewind.admin.settings.generate_community_help')}</p>
-          <Button className="Button Button--primary" icon="fas fa-magic" onclick={() => this.openCommunityGenerateModal()}>
-            {app.translator.trans('huseyinfiliz-rewind.admin.settings.generate_community_button')}
-          </Button>
-        </div>
-        <hr />
-        <div className="Form-group">
-          <h3>{app.translator.trans('huseyinfiliz-rewind.admin.settings.generate_users_title')}</h3>
-          <p className="helpText">{app.translator.trans('huseyinfiliz-rewind.admin.settings.generate_users_help')}</p>
-          <Button className="Button Button--primary" icon="fas fa-users" onclick={() => this.openUserBatchGenerateModal()}>
-            {app.translator.trans('huseyinfiliz-rewind.admin.settings.generate_users_button')}
-          </Button>
-          <h3>{app.translator.trans('huseyinfiliz-rewind.admin.settings.regenerate_users_title')}</h3>
-          <p className="helpText">{app.translator.trans('huseyinfiliz-rewind.admin.settings.regenerate_users_help')}</p>
-          <Button className="Button" icon="fas fa-sync" onclick={() => this.openUserBatchGenerateModal(true)}>
-            {app.translator.trans('huseyinfiliz-rewind.admin.settings.regenerate_users_button')}
-          </Button>
-        </div>
-        <hr />
-        <div className="Form-group">
-          <h3>{app.translator.trans('huseyinfiliz-rewind.admin.settings.delete_rewinds_title')}</h3>
-          <p className="helpText">{app.translator.trans('huseyinfiliz-rewind.admin.settings.delete_rewinds_help')}</p>
-          <Button className="Button Button--primary" icon="fas fa-trash" onclick={() => this.openDeleteRewindsModal()}>
-            {app.translator.trans('huseyinfiliz-rewind.admin.settings.delete_rewinds_button')}
-          </Button>
-        </div>
+      <div className="RewindSettings-sections">
+        <SettingsSection
+          id="huseyinfiliz-rewind-section-generate-community"
+          label={app.translator.trans('huseyinfiliz-rewind.admin.settings.generate_community_title')}
+          description={app.translator.trans('huseyinfiliz-rewind.admin.settings.generate_community_help')}
+          icon="fas fa-magic"
+        >
+          <div className="Form-group">
+            <Button className="Button Button--primary" icon="fas fa-magic" onclick={() => this.openCommunityGenerateModal()}>
+              {app.translator.trans('huseyinfiliz-rewind.admin.settings.generate_community_button')}
+            </Button>
+          </div>
+        </SettingsSection>
+        <SettingsSection
+          id="huseyinfiliz-rewind-section-generate-users"
+          label={app.translator.trans('huseyinfiliz-rewind.admin.settings.advanced_users_section_title')}
+          description={app.translator.trans('huseyinfiliz-rewind.admin.settings.advanced_users_section_description')}
+          icon="fas fa-users"
+        >
+          <div className="Form-group">
+            <h4>{app.translator.trans('huseyinfiliz-rewind.admin.settings.generate_users_title')}</h4>
+            <p className="helpText">{app.translator.trans('huseyinfiliz-rewind.admin.settings.generate_users_help')}</p>
+            <Button className="Button Button--primary" icon="fas fa-users" onclick={() => this.openUserBatchGenerateModal()}>
+              {app.translator.trans('huseyinfiliz-rewind.admin.settings.generate_users_button')}
+            </Button>
+          </div>
+          <div className="Form-group">
+            <h4>{app.translator.trans('huseyinfiliz-rewind.admin.settings.regenerate_users_title')}</h4>
+            <p className="helpText">{app.translator.trans('huseyinfiliz-rewind.admin.settings.regenerate_users_help')}</p>
+            <Button className="Button" icon="fas fa-sync" onclick={() => this.openUserBatchGenerateModal(true)}>
+              {app.translator.trans('huseyinfiliz-rewind.admin.settings.regenerate_users_button')}
+            </Button>
+          </div>
+        </SettingsSection>
+        <SettingsSection
+          id="huseyinfiliz-rewind-section-delete-users"
+          label={app.translator.trans('huseyinfiliz-rewind.admin.settings.delete_rewinds_title')}
+          description={app.translator.trans('huseyinfiliz-rewind.admin.settings.delete_rewinds_help')}
+          icon="fas fa-trash"
+        >
+          <div className="Form-group">
+            <Button className="Button Button--danger" icon="fas fa-trash" onclick={() => this.openDeleteRewindsModal()}>
+              {app.translator.trans('huseyinfiliz-rewind.admin.settings.delete_rewinds_button')}
+            </Button>
+          </div>
+        </SettingsSection>
       </div>
     );
   }
@@ -669,7 +759,7 @@ export default class RewindSettingsPage extends ExtensionPage {
 
   templatesTab(): Mithril.Children {
     if (this.editingTemplate) {
-      return this.templateEditorView();
+      return <div className="RewindSettings-card">{this.templateEditorView()}</div>;
     }
     return this.templateListView();
   }
@@ -678,15 +768,14 @@ export default class RewindSettingsPage extends ExtensionPage {
     const activeYear = this.activeYear();
 
     return (
-      <div>
-        <div className="Form-group">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap', marginBottom: '8px' }}>
-            <div>
-              <h3>{app.translator.trans('huseyinfiliz-rewind.admin.templates.title')}</h3>
-              <p className="helpText" style={{ margin: 0 }}>
-                {app.translator.trans('huseyinfiliz-rewind.admin.templates.help')}
-              </p>
-            </div>
+      <div className="RewindSettings-sections">
+        <SettingsSection
+          id="huseyinfiliz-rewind-section-templates"
+          label={app.translator.trans('huseyinfiliz-rewind.admin.templates.title')}
+          description={app.translator.trans('huseyinfiliz-rewind.admin.templates.help')}
+          icon="fas fa-file-code"
+        >
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
             <Button type="button" className="Button Button--primary" icon="fas fa-plus" onclick={() => this.openCreateTemplateModal()}>
               {app.translator.trans('huseyinfiliz-rewind.admin.templates.create_button')}
             </Button>
@@ -697,9 +786,9 @@ export default class RewindSettingsPage extends ExtensionPage {
               <LoadingIndicator />
             </div>
           ) : this.customTemplates.length === 0 ? (
-            <div className="Alert Alert--info" style={{ marginTop: '12px' }}>
+            <div className="Alert Alert--info">
               <div className="Alert-body">
-                <i className="fas fa-info-circle" style={{ marginRight: '8px' }} />
+                <i className="fas fa-info-circle" style={{ marginInlineEnd: '8px' }} />
                 <strong>{app.translator.trans('huseyinfiliz-rewind.admin.templates.no_templates_found')}</strong>
                 <p className="helpText" style={{ margin: '6px 0 0 0' }}>
                   {app.translator.trans('huseyinfiliz-rewind.admin.templates.empty_help')}
@@ -732,17 +821,14 @@ export default class RewindSettingsPage extends ExtensionPage {
               ))}
             </div>
           )}
-        </div>
+        </SettingsSection>
 
-        <hr />
-
-        <div className="Form-group">
-          <h3>
-            <i className="fas fa-calendar-alt" style={{ marginRight: '8px' }} />
-            {app.translator.trans('huseyinfiliz-rewind.admin.settings.year_presentation_modes_title')}
-          </h3>
-          <p className="helpText">{app.translator.trans('huseyinfiliz-rewind.admin.settings.year_presentation_modes_help')}</p>
-
+        <SettingsSection
+          id="huseyinfiliz-rewind-section-year-modes"
+          label={app.translator.trans('huseyinfiliz-rewind.admin.settings.year_presentation_modes_title')}
+          description={app.translator.trans('huseyinfiliz-rewind.admin.settings.year_presentation_modes_help')}
+          icon="fas fa-calendar-alt"
+        >
           <div className="RewindSettings-yearModesTable">
             {this.getAllDisplayYears().map((year) => {
               const yearModes = this.getYearModes();
@@ -766,28 +852,23 @@ export default class RewindSettingsPage extends ExtensionPage {
               );
             })}
           </div>
-          <div style={{ marginTop: '16px' }}>{this.submitButton()}</div>
-        </div>
+          <div className="Form-group Form-controls">{this.submitButton()}</div>
+        </SettingsSection>
 
-        <hr />
-
-        <div className="Form-group">
-          <h3>
-            <i className="fas fa-code" style={{ marginRight: '8px' }} />
-            {app.translator.trans('huseyinfiliz-rewind.admin.settings.templates_variables_title')}
-          </h3>
-          <p className="helpText">{app.translator.trans('huseyinfiliz-rewind.admin.settings.templates_variables_help')}</p>
-
+        <SettingsSection
+          id="huseyinfiliz-rewind-section-variables"
+          label={app.translator.trans('huseyinfiliz-rewind.admin.settings.templates_variables_title')}
+          description={app.translator.trans('huseyinfiliz-rewind.admin.settings.templates_variables_help')}
+          icon="fas fa-code"
+        >
           {this.renderVariablesCheatsheet()}
-        </div>
+        </SettingsSection>
 
-        <hr />
-
-        <div className="Form-group">
-          <h3>
-            <i className="fas fa-terminal" style={{ marginRight: '8px' }} />
-            {app.translator.trans('huseyinfiliz-rewind.admin.settings.templates_examples_title')}
-          </h3>
+        <SettingsSection
+          id="huseyinfiliz-rewind-section-examples"
+          label={app.translator.trans('huseyinfiliz-rewind.admin.settings.templates_examples_title')}
+          icon="fas fa-terminal"
+        >
 
           <div className="RewindSettings-snippetBox">
             <div className="RewindSettings-snippetHeader">
@@ -858,7 +939,7 @@ export default class RewindSettingsPage extends ExtensionPage {
 @endif`}
             </pre>
           </div>
-        </div>
+        </SettingsSection>
       </div>
     );
   }
@@ -907,7 +988,7 @@ export default class RewindSettingsPage extends ExtensionPage {
         </div>
 
         <p className="helpText" style={{ margin: '8px 0 12px 0' }}>
-          <i className="fas fa-keyboard" style={{ marginRight: '5px' }} />
+          <i className="fas fa-keyboard" style={{ marginInlineEnd: '5px' }} />
           {app.translator.trans('huseyinfiliz-rewind.admin.templates.editor_tip')}
         </p>
 

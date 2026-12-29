@@ -1,98 +1,186 @@
 @rw-admin-radius: 8px;
 @rw-admin-transition: 180ms;
 
-.RewindSettings {
-  padding: 20px 25px;
+// Match the segmented pill tabs and bordered section card design of sticky-title
+// while using Flarum 2.1's native ExtensionPage tabs and Permissions tab.
+.huseyinfiliz-rewind-Page {
+  .ExtensionPage-tabs {
+    .Tabs-nav {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 4px;
+      margin-bottom: 16px;
+      border-radius: @rw-admin-radius;
+      background: var(--control-bg);
+      overflow-x: visible;
 
-  @media (max-width: 768px) {
-    padding: 12px 10px;
-  }
-}
+      > .Button.Tabs-tab {
+        border: 0;
+        border-bottom: 0;
+        border-radius: 6px;
+        padding: 8px 16px;
+        background: transparent;
+        color: var(--muted-color);
+        font-size: 14px;
+        font-weight: 600;
+        box-shadow: none;
+        transition: background 150ms ease, color 150ms ease;
 
-.RewindSettings-header {
-  margin-bottom: 25px;
+        &:hover {
+          color: var(--text-color);
+          background: var(--body-bg);
+        }
 
-  @media (max-width: 768px) {
-    margin-bottom: 14px;
-  }
-}
-
-.RewindSettings-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  background: var(--control-bg);
-  padding: 4px;
-  border-radius: @rw-admin-radius;
-  gap: 4px;
-
-  .Button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: none;
-    border-radius: 6px;
-    padding: 10px 16px;
-    font-size: 14px;
-    font-weight: 600;
-    flex: 1;
-    white-space: nowrap;
-    background: transparent;
-    color: var(--muted-color);
-    transition: all @rw-admin-transition ease;
-
-    .Button-icon {
-      display: inline-block;
-      margin-inline-end: 6px;
-      font-size: 14px;
+        &[active] {
+          color: var(--primary-color);
+          --button-color: var(--primary-color);
+          --link-color: var(--primary-color);
+          background: var(--body-bg);
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+          font-weight: 700;
+        }
+      }
     }
 
-    &:hover {
-      color: var(--link-color);
-      background: rgba(0, 0, 0, 0.03);
+    .Tabs-divider {
+      display: none;
     }
 
-    &.Button--primary {
-      color: var(--primary-color);
+    .Tabs-content {
+      padding-top: 0;
+    }
+
+    .ExtensionPage-permissions {
+      padding: 24px;
+      border: 1px solid var(--control-bg);
+      border-radius: @rw-admin-radius;
       background: var(--body-bg);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-      font-weight: 700;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+  }
+
+  .ExtensionPage-settings {
+    padding: 0 0 16px;
+
+    .AdminPage-settingsForm--sectioned > .Form-body,
+    .RewindSettings-sections {
+      --gap: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      width: 100%;
+
+      > .SettingsSection,
+      > .SettingsSection:first-child {
+        width: 100%;
+        max-width: none;
+        --settings-section-body-max-width: none;
+        box-sizing: border-box;
+        margin: 0;
+        padding: 24px;
+        border: 1px solid var(--control-bg);
+        border-radius: @rw-admin-radius;
+        background: var(--body-bg);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      }
+
+      > .Form-controls {
+        position: static;
+        border-top: 0;
+        padding: 4px 0 0;
+        margin-top: 0;
+        background: transparent;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-self: flex-start;
+      }
     }
 
-    @media (max-width: 768px) {
-      flex: 1 1 calc(50% - 4px);
-      padding: 8px 10px;
-      font-size: 13px;
-    }
+    .SettingsSection {
+      &-header {
+        max-width: none;
+      }
 
-    @media (max-width: 480px) {
-      font-size: 12px;
-      padding: 7px 6px;
+      &-title {
+        font-size: 16px;
+        font-weight: 700;
+      }
 
-      .Button-icon {
-        margin-inline-end: 4px;
-        font-size: 12px;
+      &-icon {
+        color: var(--primary-color);
+      }
+
+      &-body {
+        max-width: none;
+
+        .Select {
+          max-width: 100%;
+        }
+
+        h4 {
+          margin: 0 0 6px;
+          font-size: 14px;
+          font-weight: 700;
+          color: var(--text-color);
+        }
+
+        > .Form-group > .helpText {
+          margin-top: 6px;
+          margin-bottom: 10px;
+        }
       }
     }
   }
-}
 
-.RewindSettings-content {
-  background: var(--body-bg);
-  border: 1px solid var(--control-bg);
-  border-radius: @rw-admin-radius;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-  padding: 24px;
-  margin-top: 16px;
-  overflow: hidden;
-
-  @media (max-width: 768px) {
-    padding: 16px 12px;
-    margin-top: 12px;
+  .RewindSettings-card {
+    background: var(--body-bg);
+    border: 1px solid var(--control-bg);
+    border-radius: @rw-admin-radius;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    padding: 24px;
+    overflow: hidden;
   }
 
-  .helpText {
-    margin-bottom: 16px;
-    word-break: break-word;
+  .RewindSettings {
+    .helpText {
+      word-break: break-word;
+    }
+  }
+
+  @media @phone {
+    .ExtensionPage-tabs {
+      .Tabs-nav {
+        display: flex;
+        width: 100%;
+
+        > .Button.Tabs-tab {
+          flex: 1 1 auto;
+          justify-content: center;
+          padding: 8px 10px;
+          font-size: 13px;
+        }
+      }
+
+      .ExtensionPage-permissions {
+        padding: 16px;
+      }
+    }
+
+    .ExtensionPage-settings {
+      .AdminPage-settingsForm--sectioned > .Form-body,
+      .RewindSettings-sections {
+        > .SettingsSection,
+        > .SettingsSection:first-child {
+          padding: 16px;
+        }
+      }
+    }
+
+    .RewindSettings-card {
+      padding: 16px;
+    }
   }
 }
 

@@ -119,7 +119,12 @@ export default class ForumRewindPage extends Page {
   }
 
   async confirmRegenerate() {
-    if (await app.confirm({ message: app.translator.trans('huseyinfiliz-rewind.forum.community.regenerate_confirm') as string })) {
+    if (
+      await app.confirm({
+        message: app.translator.trans('huseyinfiliz-rewind.forum.community.regenerate_confirm') as string,
+        confirmText: app.translator.trans('huseyinfiliz-rewind.forum.community.regenerate_short'),
+      })
+    ) {
       this.generateCommunity();
     }
   }

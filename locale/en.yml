@@ -25,6 +25,10 @@ huseyinfiliz-rewind:
       advanced: Advanced
 
     settings:
+      general_availability_section_title: Availability & Schedule
+      general_availability_section_description: Control when Rewind is enabled, which recap year is active, and whether the community recap is generated automatically.
+      general_privacy_section_title: Privacy & Display
+      general_privacy_section_description: Configure content visibility filters, default privacy for personal recaps, navigation links, and community comparisons.
       enabled_label: Enable Rewind
       public_content_only_label: Only include publicly accessible content
       public_content_only_help: "Only include content visible to guests. Turn this off for members-only forums to include content visible to standard members instead. Staff-only, private, and deleted content is excluded in both modes. This setting does not change Rewind viewing permissions or existing recaps. When disabled, keep the View Rewind page permission restricted to members, as community recaps may contain member-only content. After changing this setting, regenerate existing community and personal recaps. Before granting guests access, enable this setting and regenerate existing community recaps."
@@ -37,6 +41,7 @@ huseyinfiliz-rewind:
       automatic_community_help: "Prepare the active, completed year's community recap using Flarum's scheduler, or in small steps when the first confirmed member opens Rewind. Visitors see a preparation screen until it is complete. Existing recaps are never overwritten automatically. For large forums, configure Flarum's schedule:run cron to prepare it in advance."
       invalid_active_year: "Active year must be a whole number between 2000 and 2100."
       show_menu_link_label: Show Rewind link in user menu
+      slides_section_title: Visible Slides
       slides_user: User Rewind
       slides_community: Community Rewind
       slides_help: "Choose which slides to show in the Rewind slideshow. All data is always collected — hidden slides simply won't be displayed."
@@ -79,6 +84,8 @@ huseyinfiliz-rewind:
       generate_community_title: Generate Community Rewind
       generate_community_help: "Calculate community-wide statistics for the active year. This should be done before generating user rewinds if community comparison is enabled."
       generate_community_button: Generate Community Rewind
+      advanced_users_section_title: User Rewinds
+      advanced_users_section_description: Generate missing personal snapshots or refresh existing ones for a selected year and optional group.
       generate_users_title: Generate Missing User Rewinds
       generate_users_help: "Generate rewind snapshots for all users who don't have one yet. Choose a year and optionally filter by group."
       generate_users_button: Generate Missing Rewinds
@@ -130,6 +137,7 @@ huseyinfiliz-rewind:
       back_to_list: Back to Templates
       save_changes: Save Changes
       unsaved_changes: Unsaved changes
+      unsaved_exit_confirm: "You have unsaved changes. Are you sure you want to exit?"
       editor_tip: "Tip: Press Ctrl+S / Cmd+S to save. Press Tab to indent (4 spaces)."
       view_variables: Available Blade Variables & Cheatsheet
 
