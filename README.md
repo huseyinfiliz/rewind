@@ -113,6 +113,32 @@ The rewind automatically integrates with these extensions when they are enabled:
 
 No configuration is needed — install the extension and the metrics will be collected automatically during the generation process.
 
+## 🧩 Extensibility
+
+Third-party extensions can register custom personal and community metrics using `HuseyinFiliz\Rewind\Extend\Rewind` so they are collected in snapshots, exposed to custom Blade templates (`$metrics['...']`), and listed in the admin Blade template reference:
+
+```php
+use Flarum\Extend;
+use HuseyinFiliz\Rewind\Extend\Rewind;
+
+return [
+    (new Extend\Conditional())
+        ->whenExtensionEnabled('huseyinfiliz-rewind', fn () => [
+            (new Rewind())
+                ->userMetric(MyUserMetric::class)
+                ->communityMetric(MyCommunityMetric::class)
+                ->templateVariableGroup('my_extension', 'My Extension Metrics', 'fas fa-star')
+                ->templateVariable("\$metrics['my_user_metric']['count']", 'My custom metric count', 'my_extension'),
+        ]),
+];
+```
+
+- Metric keys must match `/^[a-z][a-z0-9_]*$/` and cannot overwrite built-in Rewind keys.
+- Active custom metrics registered without an explicit `templateVariable()` entry appear automatically under **Extension Metrics** in the admin Blade reference as `$metrics['<key>']` (localized labels are supplied by the admin frontend).
+- Custom metrics are skipped in the fixed interactive slideshow so unknown keys never produce broken slides, while custom Blade templates receive them in `$metrics`. Snapshot `isEmpty` skips custom metrics in slideshow mode and evaluates non-empty custom metric data in Blade mode.
+- If a third-party community metric throws an exception, the error is logged and isolated so the rest of the community recap can still be published.
+- **Privacy & visibility:** Inject `HuseyinFiliz\Rewind\ContentVisibility` in your custom metric queries whenever reading posts, discussions, or other user-generated content so Rewind's guest/member audience setting and tag visibility rules are respected.
+
 ## 🌍 Translations
 This extension comes with English translations. Community translations are welcome!
 

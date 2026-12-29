@@ -278,6 +278,7 @@ export default class SlideshowPage extends Page {
         const metricSlides: Array<{ type: string; key?: string; data?: any }> = [];
         for (const key of Object.keys(this.snapshotData)) {
           if (key.startsWith('_')) continue;
+          if (!Object.prototype.hasOwnProperty.call(SLIDE_LAYOUTS, key)) continue;
           if (hiddenSlides.includes(key)) continue;
           if (this.isMetricEmpty(key, this.snapshotData[key])) continue;
           metricSlides.push({ type: 'metric', key, data: this.snapshotData[key] });
@@ -1119,6 +1120,7 @@ export default class SlideshowPage extends Page {
     const data = this.snapshotData!;
     const keys = Object.keys(data).filter((k) => {
       if (k.startsWith('_')) return false;
+      if (!Object.prototype.hasOwnProperty.call(SLIDE_LAYOUTS, k)) return false;
       return !this.isMetricEmpty(k, data[k]);
     });
     const isOwner = app.session.user && this.snapshot?.user()?.id() === app.session.user.id();

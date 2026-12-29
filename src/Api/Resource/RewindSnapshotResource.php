@@ -25,6 +25,26 @@ use Tobyz\JsonApiServer\Context as BaseContext;
  */
 class RewindSnapshotResource extends AbstractDatabaseResource
 {
+    /** @var list<string> */
+    private const BUILTIN_SLIDESHOW_KEYS = [
+        'post_count',
+        'discussion_count',
+        'active_days',
+        'word_count',
+        'most_active_month',
+        'top_tag',
+        'best_post',
+        'likes_given',
+        'likes_received',
+        'best_friend',
+        'best_friend_mentions',
+        'badges_earned',
+        'best_answers',
+        'top_words',
+        'top_emojis',
+        'night_owl',
+    ];
+
     public function __construct(
         protected UserSnapshotGenerator $generator,
         protected SettingsRepositoryInterface $settings,
@@ -239,11 +259,22 @@ class RewindSnapshotResource extends AbstractDatabaseResource
                         return true;
                     }
 
+                    $yearModes = json_decode((string) $this->settings->get('huseyinfiliz-rewind.year_render_modes', '{}'), true);
+                    $isBladeMode = is_array($yearModes) && (($yearModes[(string) $snapshot->year] ?? 'slideshow') === 'blade');
+
                     foreach ($data as $key => $value) {
                         if (str_starts_with($key, '_')) {
                             continue;
                         }
                         if (! is_array($value)) {
+                            continue;
+                        }
+
+                        if (! in_array($key, self::BUILTIN_SLIDESHOW_KEYS, true)) {
+                            if ($isBladeMode && $this->hasCustomMetricContent($value)) {
+                                return false;
+                            }
+
                             continue;
                         }
 
@@ -368,5 +399,28 @@ class RewindSnapshotResource extends AbstractDatabaseResource
         $this->events->dispatch(new SnapshotsDeleted($year, $groupId ?: null, $count));
 
         return $count;
+    }
+
+    protected function hasCustomMetricContent(array $values): bool
+    {
+        foreach ($values as $value) {
+            if ((is_int($value) || is_float($value)) && $value > 0) {
+                return true;
+            }
+
+            if (is_string($value) && trim($value) !== '') {
+                return true;
+            }
+
+            if (is_bool($value) && $value) {
+                return true;
+            }
+
+            if (is_array($value) && $value !== [] && $this->hasCustomMetricContent($value)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
