@@ -43,6 +43,7 @@ export default class RewindSettingsPage extends ExtensionPage {
     pageTabItems(): ItemList<TabItem>;
     pageTabContent(tab: string, vnode: Mithril.VnodeDOM<ExtensionPageAttrs, this>): Mithril.Children;
     generalTab(): Mithril.Children;
+    resetRewindSettingsButton(): Mithril.Children;
     slidesTab(): Mithril.Children;
     renderSlideToggles(sections: SlideSection[], settingKey: string, labelPrefix: string): Mithril.Children;
     toggleSection(key: string): void;
