@@ -199,7 +199,7 @@ export default class RewindSettingsPage extends ExtensionPage {
           m.redraw();
         }
       } catch (e) {
-        app.alerts.show({ type: 'error' }, 'Failed to load template content.');
+        app.alerts.show({ type: 'error' }, app.translator.trans('huseyinfiliz-rewind.admin.templates.load_error'));
       }
     }
   }
@@ -226,7 +226,7 @@ export default class RewindSettingsPage extends ExtensionPage {
         app.alerts.show({ type: 'success' }, app.translator.trans('huseyinfiliz-rewind.admin.templates.saved_success'));
       }
     } catch (e: any) {
-      app.alerts.show({ type: 'error' }, e?.response?.error || 'Failed to save template.');
+      app.alerts.show({ type: 'error' }, e?.response?.error || app.translator.trans('huseyinfiliz-rewind.admin.templates.save_error'));
     } finally {
       this.savingTemplate = false;
       m.redraw();
@@ -268,7 +268,7 @@ export default class RewindSettingsPage extends ExtensionPage {
         m.redraw();
       })
       .catch((e: any) => {
-        app.alerts.show({ type: 'error' }, e?.response?.error || 'Failed to delete template.');
+        app.alerts.show({ type: 'error' }, e?.response?.error || app.translator.trans('huseyinfiliz-rewind.admin.templates.delete_error'));
       });
   }
 
@@ -488,9 +488,41 @@ export default class RewindSettingsPage extends ExtensionPage {
             <p className="helpText">{app.translator.trans('huseyinfiliz-rewind.admin.settings.community_comparison_help')}</p>
           </div>
         </SettingsSection>
-        <div className="Form-group Form-controls">{this.submitButton()}</div>
+        <div className="Form-group Form-controls">
+          {this.submitButton()}
+          {this.resetRewindSettingsButton()}
+        </div>
       </Form>
     );
+  }
+
+  resetRewindSettingsButton(): Mithril.Children {
+    const items = [
+      { key: 'huseyinfiliz-rewind.enabled', label: app.translator.trans('huseyinfiliz-rewind.admin.settings.enabled_label') },
+      { key: 'huseyinfiliz-rewind.automatic_year', label: app.translator.trans('huseyinfiliz-rewind.admin.settings.automatic_year_label') },
+      { key: 'huseyinfiliz-rewind.active_year', label: app.translator.trans('huseyinfiliz-rewind.admin.settings.active_year_label') },
+      { key: 'huseyinfiliz-rewind.automatic_community', label: app.translator.trans('huseyinfiliz-rewind.admin.settings.automatic_community_label') },
+      { key: 'huseyinfiliz-rewind.public_content_only', label: app.translator.trans('huseyinfiliz-rewind.admin.settings.public_content_only_label') },
+      { key: 'huseyinfiliz-rewind.default_public', label: app.translator.trans('huseyinfiliz-rewind.admin.settings.default_public_label') },
+      { key: 'huseyinfiliz-rewind.show_menu_link', label: app.translator.trans('huseyinfiliz-rewind.admin.settings.show_menu_link_label') },
+      {
+        key: 'huseyinfiliz-rewind.community_comparison_enabled',
+        label: app.translator.trans('huseyinfiliz-rewind.admin.settings.community_comparison_label'),
+      },
+      { key: 'huseyinfiliz-rewind.hidden_user_slides', label: app.translator.trans('huseyinfiliz-rewind.admin.settings.slides_user') },
+      { key: 'huseyinfiliz-rewind.hidden_community_slides', label: app.translator.trans('huseyinfiliz-rewind.admin.settings.slides_community') },
+      {
+        key: 'huseyinfiliz-rewind.year_render_modes',
+        label: app.translator.trans('huseyinfiliz-rewind.admin.settings.year_presentation_modes_title'),
+      },
+    ];
+    const title = extractText(
+      app.translator.trans('core.admin.extension.reset_settings.title_extension', {
+        extensionTitle: this.extension.extra['flarum-extension'].title,
+      })
+    );
+
+    return this.resetButton(items, title, this.extension.id);
   }
 
   slidesTab(): Mithril.Children {
@@ -526,7 +558,10 @@ export default class RewindSettingsPage extends ExtensionPage {
           {this.slidesSubTab === 'community' &&
             this.renderSlideToggles(COMMUNITY_SLIDE_SECTIONS, 'huseyinfiliz-rewind.hidden_community_slides', 'community_slide')}
         </SettingsSection>
-        <div className="Form-group Form-controls">{this.submitButton()}</div>
+        <div className="Form-group Form-controls">
+          {this.submitButton()}
+          {this.resetRewindSettingsButton()}
+        </div>
       </Form>
     );
   }
@@ -883,7 +918,10 @@ export default class RewindSettingsPage extends ExtensionPage {
           </div>
         </SettingsSection>
 
-        <div className="Form-group Form-controls">{this.submitButton()}</div>
+        <div className="Form-group Form-controls">
+          {this.submitButton()}
+          {this.resetRewindSettingsButton()}
+        </div>
 
         <SettingsSection
           id="huseyinfiliz-rewind-section-reference"

@@ -133,6 +133,10 @@ huseyinfiliz-rewind:
       created_success: "Template created successfully."
       saved_success: "Template saved successfully."
       deleted_success: "Custom template deleted. Built-in template fallback restored."
+      create_error: "Failed to create template."
+      load_error: "Failed to load template content."
+      save_error: "Failed to save template."
+      delete_error: "Failed to delete template."
       delete_confirm: "Are you sure you want to delete {filename}? Rewind will automatically fall back to the built-in default template."
       edit: Edit
       delete: Delete

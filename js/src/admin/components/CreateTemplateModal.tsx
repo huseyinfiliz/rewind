@@ -2,6 +2,7 @@ import app from 'flarum/admin/app';
 import FormModal, { type IFormModalAttrs } from 'flarum/common/components/FormModal';
 import Button from 'flarum/common/components/Button';
 import Select from 'flarum/common/components/Select';
+import extractText from 'flarum/common/utils/extractText';
 import type Mithril from 'mithril';
 
 export type CustomTemplate = {
@@ -205,7 +206,7 @@ export default class CreateTemplateModal extends FormModal<CreateTemplateModalAt
       })
       .catch((err) => {
         this.loading = false;
-        this.errorMessage = err?.response?.error || 'Failed to create template.';
+        this.errorMessage = err?.response?.error || extractText(app.translator.trans('huseyinfiliz-rewind.admin.templates.create_error'));
         m.redraw();
       });
   }
