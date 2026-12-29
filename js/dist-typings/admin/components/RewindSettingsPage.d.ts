@@ -1,5 +1,7 @@
-import ExtensionPage from 'flarum/admin/components/ExtensionPage';
+import ExtensionPage, { type ExtensionPageAttrs } from 'flarum/admin/components/ExtensionPage';
 import type { SaveSubmitEvent } from 'flarum/admin/components/AdminPage';
+import type { TabItem } from 'flarum/common/components/Tabs';
+import type ItemList from 'flarum/common/utils/ItemList';
 import type { CustomTemplate } from './CreateTemplateModal';
 import type Mithril from 'mithril';
 type SlideSection = {
@@ -9,7 +11,6 @@ type SlideSection = {
     slides: string[];
 };
 export default class RewindSettingsPage extends ExtensionPage {
-    private activeTab;
     private slidesSubTab;
     private expandedSections;
     private historicalYears;
@@ -28,13 +29,13 @@ export default class RewindSettingsPage extends ExtensionPage {
     openCreateTemplateModal(): void;
     editTemplate(template: CustomTemplate): Promise<void>;
     saveTemplate(): Promise<void>;
-    deleteTemplate(template: CustomTemplate): void;
-    exitEditor(): void;
+    deleteTemplate(template: CustomTemplate): Promise<void>;
+    exitEditor(): Promise<void>;
     handleEditorKeydown(e: KeyboardEvent): void;
     getTemplateIcon(type: string): string;
     saveSettings(e: SaveSubmitEvent): Promise<void>;
-    content(): JSX.Element;
-    tabButton(tab: string, iconClass: string, labelKey: string): Mithril.Children;
+    pageTabItems(): ItemList<TabItem>;
+    pageTabContent(tab: string, vnode: Mithril.VnodeDOM<ExtensionPageAttrs, this>): Mithril.Children;
     generalTab(): Mithril.Children;
     slidesTab(): Mithril.Children;
     renderSlideToggles(sections: SlideSection[], settingKey: string, labelPrefix: string): Mithril.Children;

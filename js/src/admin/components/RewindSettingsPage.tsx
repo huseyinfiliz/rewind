@@ -869,7 +869,6 @@ export default class RewindSettingsPage extends ExtensionPage {
           label={app.translator.trans('huseyinfiliz-rewind.admin.settings.templates_examples_title')}
           icon="fas fa-terminal"
         >
-
           <div className="RewindSettings-snippetBox">
             <div className="RewindSettings-snippetHeader">
               <span>Example 1: Displaying a Stat Card with Blade</span>

@@ -15,7 +15,7 @@ export default class ForumRewindPage extends Page {
     loadAvailableYears(): Promise<void>;
     loadData(initial?: boolean): Promise<void>;
     switchYear(year: number): void;
-    confirmRegenerate(): void;
+    confirmRegenerate(): Promise<void>;
     generateCommunity(): Promise<void>;
     view(): Mithril.Children;
     renderHero(enabled: boolean, canModerate: boolean): Mithril.Children;

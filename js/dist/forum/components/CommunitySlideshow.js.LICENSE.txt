@@ -1,4 +1,11 @@
 /**
+ * Anime.js - adapters - ESM
+ * @version v4.5.0
+ * @license MIT
+ * @copyright 2026 - Julian Garnier
+ */
+
+/**
  * Anime.js - animation - ESM
  * @version v4.5.0
  * @license MIT
