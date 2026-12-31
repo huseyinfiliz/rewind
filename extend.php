@@ -64,7 +64,7 @@ return [
         ->command(Console\GenerateCommand::class)
         ->schedule(Console\GenerateCommand::class, function (\Illuminate\Console\Scheduling\Event $event): void {
             $event->daily();
-        }, ['--automatic' => true]),
+        }, ['--automatic']),
 
     (new Extend\ApiResource(Resource\ForumResource::class))
         ->fields(fn () => [
