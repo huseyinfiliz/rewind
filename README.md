@@ -54,6 +54,10 @@ To remove simply run `composer remove huseyinfiliz/rewind`.
 
 > **Important Note**: Statistics for a past year are designed to be generated after that year has ended (e.g., generating 2025 data in January 2026).
 
+The admin panel generates community recaps in steps and shows progress. Direct calls to `POST /api/rw-community/generate` use Flarum's queue. The sync driver finishes in the request and returns the snapshot with HTTP 201. Asynchronous drivers return HTTP 202 with `data: null`, `meta.queued: true` and `meta.year`. A queue worker must run to publish the new snapshot. Any previous snapshot stays visible until generation finishes.
+
+Personal **Top Words** keeps up to 8,192 candidate words in memory. When the list fills, it retains the most frequent half. Counts and rankings can be approximate for larger vocabularies because discarded words start over if they appear again.
+
 ### Privacy Settings
 
 * **Only include publicly accessible content** is enabled by default. Personal and community metrics use Flarum's guest visibility rules. For members-only forums, disable this setting to use standard member visibility instead. The generating user's admin or custom group privileges are never used. Private and deleted posts/discussions are excluded in both modes, and tag permissions (including parent tags) are respected.

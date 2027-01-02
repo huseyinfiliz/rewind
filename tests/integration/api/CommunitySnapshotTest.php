@@ -4,6 +4,9 @@ namespace HuseyinFiliz\Rewind\Tests\integration\api;
 
 use Flarum\Testing\integration\RetrievesAuthorizedUsers;
 use Flarum\Testing\integration\TestCase;
+use HuseyinFiliz\Rewind\Job\GenerateCommunitySnapshot;
+use HuseyinFiliz\Rewind\Model\CommunitySnapshot;
+use Illuminate\Contracts\Queue\Queue;
 use PHPUnit\Framework\Attributes\Test;
 
 class CommunitySnapshotTest extends TestCase
@@ -45,6 +48,24 @@ class CommunitySnapshotTest extends TestCase
                 ['id' => 4, 'discussion_id' => 2, 'number' => 1, 'user_id' => 4, 'type' => 'comment', 'created_at' => '2025-05-01 12:00:00', 'content' => '<t><p>Alice new discussion</p></t>'],
             ],
         ]);
+    }
+
+    #[Test]
+    public function queued_regeneration_does_not_return_the_previous_snapshot_as_new()
+    {
+        $container = $this->app()->getContainer();
+        CommunitySnapshot::create(['year' => 2025, 'data' => ['old' => true], 'generated_at' => '2025-01-01 00:00:00']);
+        $queue = $this->createMock(Queue::class);
+        $queue->expects($this->once())->method('push')->with($this->callback(
+            fn ($job) => $job instanceof GenerateCommunitySnapshot && $job->year === 2025
+        ));
+        $container->instance('flarum.queue.connection', $queue);
+
+        $response = $this->send($this->request('POST', '/api/rw-community/generate', ['authenticatedAs' => 1]));
+
+        $this->assertSame(202, $response->getStatusCode());
+        $this->assertSame(['data' => null, 'meta' => ['queued' => true, 'year' => 2025]], json_decode((string) $response->getBody(), true));
+        $this->assertSame(['old' => true], CommunitySnapshot::firstOrFail()->data);
     }
 
     #[Test]

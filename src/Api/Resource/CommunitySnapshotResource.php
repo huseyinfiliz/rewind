@@ -11,9 +11,13 @@ use Flarum\Api\Sort\SortColumn;
 use Flarum\Settings\SettingsRepositoryInterface;
 use HuseyinFiliz\Rewind\Community\CommunityMetricRegistry;
 use HuseyinFiliz\Rewind\CommunitySnapshotGenerator;
+use HuseyinFiliz\Rewind\Job\GenerateCommunitySnapshot;
 use HuseyinFiliz\Rewind\Model\CommunitySnapshot;
 use HuseyinFiliz\Rewind\RewindYear;
+use Illuminate\Cache\RateLimiter;
+use Illuminate\Contracts\Queue\Queue;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Queue\SyncQueue;
 use Laminas\Diactoros\Response\JsonResponse;
 use Tobyz\JsonApiServer\Context as BaseContext;
 
@@ -27,6 +31,8 @@ class CommunitySnapshotResource extends AbstractDatabaseResource
         protected SettingsRepositoryInterface $settings,
         protected CommunitySnapshotGenerator $generator,
         protected RewindYear $years,
+        protected Queue $queue,
+        protected RateLimiter $limiter,
     ) {
     }
 
@@ -72,6 +78,17 @@ class CommunitySnapshotResource extends AbstractDatabaseResource
                         throw new \Flarum\Foundation\ValidationException(['year' => 'Automatic generation is limited to the active, completed year.']);
                     }
 
+                    // Allow short bursts of polling without holding up completed recaps.
+                    if ($this->limiter->hit('rewind:ensure:'.$actor->id, 2) > 4) {
+                        if (CommunitySnapshot::where('year', $year)->exists()) {
+                            $total = count($this->metricRegistry->availableKeys());
+
+                            return ['ready' => true, 'completed' => $total, 'total' => $total, 'stepComplete' => true];
+                        }
+
+                        return ['ready' => false, 'busy' => true];
+                    }
+
                     try {
                         return $this->generator->step($year);
                     } catch (\Flarum\Foundation\ValidationException $e) {
@@ -113,7 +130,11 @@ class CommunitySnapshotResource extends AbstractDatabaseResource
                 ->action(function (Context $context) {
                     return $this->generate($context);
                 })
-                ->response(function (Context $context, CommunitySnapshot $snapshot) {
+                ->response(function (Context $context, CommunitySnapshot|int $snapshot) {
+                    if (is_int($snapshot)) {
+                        return new JsonResponse(['data' => null, 'meta' => ['queued' => true, 'year' => $snapshot]], 202);
+                    }
+
                     return new JsonResponse(
                         [
                             'data' => [
@@ -156,7 +177,8 @@ class CommunitySnapshotResource extends AbstractDatabaseResource
         ];
     }
 
-    protected function generate(Context $context): CommunitySnapshot
+    /** @return CommunitySnapshot|int The completed snapshot or the year queued for generation. */
+    protected function generate(Context $context): CommunitySnapshot|int
     {
         $body = $context->request->getParsedBody() ?: json_decode((string) $context->request->getBody(), true) ?: [];
         $year = (int) ($body['year'] ?? $this->years->active());
@@ -172,7 +194,11 @@ class CommunitySnapshotResource extends AbstractDatabaseResource
             ]);
         }
 
-        return $this->generator->generate($year, true);
+        $this->queue->push(new GenerateCommunitySnapshot($year));
+
+        return $this->queue instanceof SyncQueue
+            ? CommunitySnapshot::where('year', $year)->firstOrFail()
+            : $year;
     }
 
     protected function generateStep(Context $context): array

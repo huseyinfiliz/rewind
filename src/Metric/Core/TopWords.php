@@ -12,6 +12,8 @@ class TopWords implements RewindMetric
     {
     }
 
+    private const MAX_CANDIDATES = 8192;
+
     private const STOP_WORDS = [
         // English
         'this' => 1, 'that' => 1, 'with' => 1, 'from' => 1, 'have' => 1, 'been' => 1,
@@ -85,7 +87,19 @@ class TopWords implements RewindMetric
                             continue;
                         }
 
-                        $wordCounts[$word] = ($wordCounts[$word] ?? 0) + 1;
+                        if (isset($wordCounts[$word])) {
+                            $wordCounts[$word]++;
+                            continue;
+                        }
+
+                        // Bound the vocabulary even within a single large post. Evicted
+                        // words start over if they occur again later in the year.
+                        if (count($wordCounts) >= self::MAX_CANDIDATES) {
+                            arsort($wordCounts);
+                            $wordCounts = array_slice($wordCounts, 0, self::MAX_CANDIDATES / 2, true);
+                        }
+
+                        $wordCounts[$word] = 1;
                     }
                 }
             });

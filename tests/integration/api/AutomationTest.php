@@ -3,11 +3,14 @@
 namespace HuseyinFiliz\Rewind\Tests\integration\api;
 
 use Carbon\Carbon;
+use Flarum\Post\Post;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\Testing\integration\RetrievesAuthorizedUsers;
 use Flarum\Testing\integration\TestCase;
+use Flarum\User\User;
 use HuseyinFiliz\Rewind\CommunitySnapshotGenerator;
 use HuseyinFiliz\Rewind\Console\GenerateCommand;
+use HuseyinFiliz\Rewind\Metric\Core\TopWords;
 use HuseyinFiliz\Rewind\Model\CommunitySnapshot;
 use HuseyinFiliz\Rewind\Model\RewindSnapshot;
 use PHPUnit\Framework\Attributes\Test;
@@ -61,6 +64,39 @@ class AutomationTest extends TestCase
     }
 
     #[Test]
+    public function top_words_retains_frequent_words_and_admits_late_candidates_after_pruning()
+    {
+        $metric = $this->app()->getContainer()->make(TopWords::class);
+        $words = [];
+        for ($i = 0; $i < 10000; $i++) {
+            $words[] = 'word'.strtr((string) $i, '0123456789', 'abcdefghij');
+        }
+        Post::where('id', 1)->update(['content' => '<t>early early early early '.implode(' ', $words).' later later later early</t>']);
+
+        $result = $metric->calculate(User::findOrFail(2), 2025);
+
+        $this->assertCount(8, $result['words']);
+        $this->assertSame(['word' => 'early', 'count' => 5], $result['words'][0]);
+        $this->assertSame(['word' => 'later', 'count' => 3], $result['words'][1]);
+    }
+
+    #[Test]
+    public function ensure_limits_each_member_independently_and_resumes_after_cooldown()
+    {
+        for ($i = 0; $i < 4; $i++) {
+            $this->assertSame(202, $this->ensure()->getStatusCode());
+        }
+
+        $limited = $this->ensure();
+        $this->assertSame(202, $limited->getStatusCode());
+        $this->assertSame(['ready' => false, 'busy' => true], json_decode((string) $limited->getBody(), true));
+        $this->assertArrayHasKey('completed', json_decode((string) $this->ensure(3)->getBody(), true));
+
+        Carbon::setTestNow(Carbon::now()->addSeconds(3));
+        $this->assertArrayHasKey('completed', json_decode((string) $this->ensure()->getBody(), true));
+    }
+
+    #[Test]
     public function first_members_cooperatively_generate_one_complete_snapshot_and_reuse_it()
     {
         $response = $this->ensure();
@@ -71,6 +107,7 @@ class AutomationTest extends TestCase
 
         $ready = false;
         for ($i = 0; $i < 30 && ! $ready; $i++) {
+            Carbon::setTestNow(Carbon::now()->addSecond());
             $response = $this->ensure($i % 2 === 0 ? 3 : 2);
             $this->assertContains($response->getStatusCode(), [200, 202]);
             $ready = json_decode((string) $response->getBody(), true)['ready'];

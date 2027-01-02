@@ -11,9 +11,7 @@
 
 namespace HuseyinFiliz\Rewind;
 
-use Flarum\Api\Context;
 use Flarum\Api\Resource;
-use Flarum\Api\Schema;
 use Flarum\Extend;
 use Flarum\Search\Database\DatabaseSearchDriver;
 use HuseyinFiliz\Rewind\Api\Resource\CommunitySnapshotResource;
@@ -67,16 +65,7 @@ return [
         }, ['--automatic']),
 
     (new Extend\ApiResource(Resource\ForumResource::class))
-        ->fields(fn () => [
-            Schema\Boolean::make('canViewRewind')
-                ->get(fn ($model, Context $context) => $context->getActor()->hasPermission('huseyinfiliz-rewind.viewForum')),
-            Schema\Boolean::make('canGenerateRewind')
-                ->get(fn ($model, Context $context) => $context->getActor()->hasPermission('huseyinfiliz-rewind.generate')),
-            Schema\Boolean::make('canModerateRewind')
-                ->get(fn ($model, Context $context) => $context->getActor()->hasPermission('huseyinfiliz-rewind.moderate')),
-            Schema\Integer::make('rewindPreviousYear')
-                ->get(fn () => resolve(RewindYear::class)->previous()),
-        ]),
+        ->fields(Api\ForumResourceFields::class),
 
     (new Extend\SearchDriver(DatabaseSearchDriver::class))
         ->addSearcher(RewindSnapshot::class, Search\RewindSnapshotSearcher::class)
